@@ -15,11 +15,11 @@ ON CONFLICT (nilai_huruf) DO NOTHING;
 
 -- 2. Akun Demo Users (Admin Akademik, Dosen, Mahasiswa)
 INSERT INTO users (id, email, password_hash, role) VALUES
-    ('11111111-1111-1111-1111-111111111101', 'admin@fk.dinus.ac.id', '$2a$10$N9qo8uLOickgx2ZMRZoMyeIjZAgcfl7p92ldGxad68LJZdL17lhWy', 'admin_akademik'),
-    ('11111111-1111-1111-1111-111111111102', 'dosen.fk@fk.dinus.ac.id', '$2a$10$N9qo8uLOickgx2ZMRZoMyeIjZAgcfl7p92ldGxad68LJZdL17lhWy', 'dosen'),
-    ('11111111-1111-1111-1111-111111111103', 'mahasiswa1@mhs.dinus.ac.id', '$2a$10$N9qo8uLOickgx2ZMRZoMyeIjZAgcfl7p92ldGxad68LJZdL17lhWy', 'mahasiswa'),
-    ('11111111-1111-1111-1111-111111111104', 'koas1@mhs.dinus.ac.id', '$2a$10$N9qo8uLOickgx2ZMRZoMyeIjZAgcfl7p92ldGxad68LJZdL17lhWy', 'mahasiswa')
-ON CONFLICT (email) DO NOTHING;
+    ('11111111-1111-1111-1111-111111111101', 'admin@fk.dinus.ac.id', '$2a$10$jxF070VEgP03f1VnHcUhieZ7Oa6xvjNiqf6xTSKXc3gTRAdkr1zhW', 'admin_akademik'),
+    ('11111111-1111-1111-1111-111111111102', 'dosen.fk@fk.dinus.ac.id', '$2a$10$jxF070VEgP03f1VnHcUhieZ7Oa6xvjNiqf6xTSKXc3gTRAdkr1zhW', 'dosen'),
+    ('11111111-1111-1111-1111-111111111103', 'mahasiswa1@mhs.dinus.ac.id', '$2a$10$jxF070VEgP03f1VnHcUhieZ7Oa6xvjNiqf6xTSKXc3gTRAdkr1zhW', 'mahasiswa'),
+    ('11111111-1111-1111-1111-111111111104', 'koas1@mhs.dinus.ac.id', '$2a$10$jxF070VEgP03f1VnHcUhieZ7Oa6xvjNiqf6xTSKXc3gTRAdkr1zhW', 'mahasiswa')
+ON CONFLICT (email) DO UPDATE SET password_hash = EXCLUDED.password_hash;
 
 -- 3. Master Dosen
 INSERT INTO dosen (id, user_id, nip, nama, email) VALUES

@@ -122,6 +122,22 @@ Dokumen ini mencatat penggunaan asisten AI dalam perancangan, implementasi, dan 
   - `npm run build` (`tsc -b && vite build`): lulus tanpa error (`2.39s`).
   - Live Docker Compose (`docker compose up --build -d`): CRUD master RS (`201/200`), generate angkatan 2022 (`201`, 3 mahasiswa $\rightarrow$ 12 penempatan rotasi), skenario infeasible (`422`) terbukti melakukan rollback penuh tanpa merusak 12 jadwal yang ada, serta RBAC mahasiswa self-only (`200` / `403`) lolos.
 
+---
+
+## Entri #8 — Fase 4: Testing & Verification (`-race` Unit & Integration Suite + Frontend Build)
+
+- **Tanggal:** 2026-12-05
+- **Fase:** Testing & Verification (`test/phase-4-verification`)
+- **Konteks / Prompt:**
+  Menyusun pengujian otomatis menyeluruh untuk seluruh aturan bisnis Level 1–4A di layer service Go (minimal 12 skenario), integration test ke PostgreSQL (`auth`, pagination/filter mahasiswa, transaksi KRS & penilaian), lalu mengeksekusi `go test -v -race ./...` dan `npm run build`.
+- **Artefak yang Dihasilkan:**
+  - `backend/internal/app/router.go` — Ekstraksi konstruksi router produksi agar dapat dipakai ulang oleh integration test dan `cmd/api/main.go`.
+  - `backend/internal/service/{krs_service_test.go,nilai_transkrip_test.go,blok_service_test.go}` — Melengkapi seluruh skenario KRS (syarat terpenuhi, prasyarat belum diambil, prasyarat `TIDAK_LULUS`, SKS > 24, blok sudah `LULUS`/`BELUM_DINILAI`, ambil ulang `TIDAK_LULUS`, status `cuti`/`lulus`/`dropout`), akses dosen non-pengampu (`403`), rata-rata `82.50` dengan `OSCE = 68` (`TIDAK_LULUS`), remedial cap `70.00`, tolak remedial ke-2, lock & `ADMIN_OVERRIDE` + `audit_log_nilai`, serta IPS/IPK berbobot SKS.
+  - `backend/internal/integration/api_integration_test.go` — Integration test end-to-end terhadap database PostgreSQL (`TEST_DATABASE_URL`) untuk Auth, rotasi/reuse refresh token, pagination/filter mahasiswa, transaksi KRS, penilaian, remedial, audit log, dan transkrip.
+- **Verifikasi:**
+  - `go test -v -race ./...` (via Docker `golang:1.23-alpine` + `CGO_ENABLED=1` terhubung ke `siakad_db`): seluruh suite di `internal/handler`, `internal/integration`, dan `internal/service` (**29 test/subtest**) lulus tanpa race condition.
+  - `npm run build` (`tsc -b && vite build`) di `/frontend`: lulus tanpa error (`4.47s`).
+
 
 
 

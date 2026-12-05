@@ -118,7 +118,15 @@ func TestKrsService_Register(t *testing.T) {
 			wantAttemptKe: 1,
 		},
 		{
-			name:           "gagal prasyarat blok belum lulus",
+			name:           "gagal prasyarat blok belum diambil sama sekali",
+			statusMhs:      domain.StatusAktif,
+			blokSKS:        6,
+			currentSKS:     6,
+			missingPrereqs: []string{"BLK-1.1"},
+			wantErr:        domain.ErrBadRequest,
+		},
+		{
+			name:           "gagal prasyarat blok berstatus TIDAK_LULUS",
 			statusMhs:      domain.StatusAktif,
 			blokSKS:        6,
 			currentSKS:     6,

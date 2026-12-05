@@ -1,0 +1,90 @@
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: siakad_db
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-siakad}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-siakad_dev_password_change_me}
+      POSTGRES_DB: ${POSTGRES_DB:-siakad_kedokteran}
+    ports:
+      - "${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-siakad} -d ${POSTGRES_DB:-siakad_kedokteran}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  db-init:
+    image: postgres:16-alpine
+    container_name: siakad_db_init
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      PGPASSWORD: ${POSTGRES_PASSWORD:-siakad_dev_password_change_me}
+      POSTGRES_USER: ${POSTGRES_USER:-siakad}
+      POSTGRES_DB: ${POSTGRES_DB:-siakad_kedokteran}
+    volumes:
+      - ./backend/migrations:/migrations:ro
+      - ./backend/seed:/seed:ro
+    entrypoint:
+      - /bin/sh
+      - -c
+      - |
+        set -e
+        psql -h db -U "$$POSTGRES_USER" -d "$$POSTGRES_DB" -v ON_ERROR_STOP=1 -c "
+          CREATE TABLE IF NOT EXISTS schema_migrations (
+            version text PRIMARY KEY,
+            applied_at timestamptz NOT NULL DEFAULT now()
+          );
+        "
+        for f in /migrations/*.up.sql; do
+          ver=$$(basename "$$f")
+          applied=$$(psql -h db -U "$$POSTGRES_USER" -d "$$POSTGRES_DB" -tAc "SELECT 1 FROM schema_migrations WHERE version='$$ver'")
+          if [ "$$applied" != "1" ]; then
+            echo "Applying migration: $$ver"
+            psql -h db -U "$$POSTGRES_USER" -d "$$POSTGRES_DB" -v ON_ERROR_STOP=1 -f "$$f"
+            psql -h db -U "$$POSTGRES_USER" -d "$$POSTGRES_DB" -v ON_ERROR_STOP=1 -c "INSERT INTO schema_migrations (version) VALUES ('$$ver');"
+          else
+            echo "Migration already applied: $$ver"
+          fi
+        done
+        for s in /seed/*.sql; do
+          echo "Running seed: $$(basename "$$s")"
+          psql -h db -U "$$POSTGRES_USER" -d "$$POSTGRES_DB" -v ON_ERROR_STOP=1 -f "$$s"
+        done
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: siakad_backend
+    depends_on:
+      db-init:
+        condition: service_completed_successfully
+    environment:
+      PORT: ${PORT:-8080}
+      DATABASE_URL: ${DATABASE_URL:-postgres://siakad:siakad_dev_password_change_me@db:5432/siakad_kedokteran?sslmode=disable}
+      JWT_SECRET: ${JWT_SECRET:-replace_with_strong_random_secret_min_32_chars}
+      JWT_ACCESS_TTL_MINUTES: ${JWT_ACCESS_TTL_MINUTES:-15}
+      JWT_REFRESH_TTL_DAYS: ${JWT_REFRESH_TTL_DAYS:-7}
+      CORS_ORIGIN: ${CORS_ORIGIN:-http://localhost:5173}
+    ports:
+      - "${PORT:-8080}:8080"
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: siakad_frontend
+    depends_on:
+      - backend
+    environment:
+      VITE_API_BASE_URL: ${VITE_API_BASE_URL:-http://localhost:8080/api/v1}
+    ports:
+      - "5173:80"
+
+volumes:
+  pgdata:

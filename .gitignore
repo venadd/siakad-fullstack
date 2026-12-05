@@ -1,0 +1,16 @@
+# Environment files
+.env
+.env.local
+
+# Go / Backend
+backend/bin/
+backend/server
+*.exe
+
+# Node / Frontend
+frontend/node_modules/
+frontend/dist/
+
+# OS / IDE
+.DS_Store
+Thumbs.db

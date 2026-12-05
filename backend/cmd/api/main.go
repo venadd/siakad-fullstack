@@ -47,6 +47,7 @@ func main() {
 	krsRepo := repository.NewKrsRepository(db)
 	nilaiRepo := repository.NewNilaiRepository(db)
 	transkripRepo := repository.NewTranskripRepository(db)
+	koasRepo := repository.NewKoasRepository(db)
 
 	// Services
 	healthSvc := service.NewHealthService(db)
@@ -59,6 +60,7 @@ func main() {
 	krsSvc := service.NewKrsService(krsRepo, mahasiswaRepo, tahunAkademikRepo, blokRepo)
 	nilaiSvc := service.NewNilaiService(nilaiRepo, blokRepo, tahunAkademikRepo, blokDosenRepo)
 	transkripSvc := service.NewTranskripService(transkripRepo, mahasiswaRepo)
+	koasSvc := service.NewKoasService(koasRepo)
 
 	// Handlers
 	healthHandler := handler.NewHealthHandler(healthSvc)
@@ -71,6 +73,7 @@ func main() {
 	krsHandler := handler.NewKrsHandler(krsSvc)
 	nilaiHandler := handler.NewNilaiHandler(nilaiSvc)
 	transkripHandler := handler.NewTranskripHandler(transkripSvc)
+	koasHandler := handler.NewKoasHandler(koasSvc)
 
 	r := chi.NewRouter()
 	r.Use(chimw.RequestID)
@@ -162,6 +165,38 @@ func main() {
 				tr.Use(middleware.RequireRoles(domain.RoleMahasiswa, domain.RoleAdminAkademik))
 				tr.Get("/{mahasiswaId}", transkripHandler.Get)
 				tr.Get("/{mahasiswaId}/export", transkripHandler.Export)
+			})
+
+			// Level 4A: Master & Penjadwalan Rotasi Koas
+			protected.Route("/koas", func(kr chi.Router) {
+				kr.Get("/master", koasHandler.GetMaster)
+				kr.Get("/jadwal", koasHandler.ListJadwal)
+				kr.With(middleware.RequireRoles(domain.RoleAdminAkademik)).Post("/jadwal/generate", koasHandler.Generate)
+
+				kr.Get("/rumah-sakit", koasHandler.ListRumahSakit)
+				kr.With(middleware.RequireRoles(domain.RoleAdminAkademik)).Post("/rumah-sakit", koasHandler.CreateRumahSakit)
+				kr.With(middleware.RequireRoles(domain.RoleAdminAkademik)).Put("/rumah-sakit/{id}", koasHandler.UpdateRumahSakit)
+				kr.With(middleware.RequireRoles(domain.RoleAdminAkademik)).Delete("/rumah-sakit/{id}", koasHandler.DeleteRumahSakit)
+
+				kr.Get("/departemen", koasHandler.ListDepartemen)
+				kr.With(middleware.RequireRoles(domain.RoleAdminAkademik)).Post("/departemen", koasHandler.CreateDepartemen)
+				kr.With(middleware.RequireRoles(domain.RoleAdminAkademik)).Put("/departemen/{id}", koasHandler.UpdateDepartemen)
+				kr.With(middleware.RequireRoles(domain.RoleAdminAkademik)).Delete("/departemen/{id}", koasHandler.DeleteDepartemen)
+
+				kr.Get("/periode", koasHandler.ListPeriode)
+				kr.With(middleware.RequireRoles(domain.RoleAdminAkademik)).Post("/periode", koasHandler.CreatePeriode)
+				kr.With(middleware.RequireRoles(domain.RoleAdminAkademik)).Put("/periode/{id}", koasHandler.UpdatePeriode)
+				kr.With(middleware.RequireRoles(domain.RoleAdminAkademik)).Delete("/periode/{id}", koasHandler.DeletePeriode)
+
+				kr.Get("/kapasitas", koasHandler.ListKapasitas)
+				kr.With(middleware.RequireRoles(domain.RoleAdminAkademik)).Put("/kapasitas", koasHandler.UpsertKapasitas)
+				kr.With(middleware.RequireRoles(domain.RoleAdminAkademik)).Post("/kapasitas", koasHandler.UpsertKapasitas)
+				kr.With(middleware.RequireRoles(domain.RoleAdminAkademik)).Delete("/kapasitas/{id}", koasHandler.DeleteKapasitas)
+			})
+
+			protected.Route("/rotasi-koas", func(rk chi.Router) {
+				rk.Get("/jadwal", koasHandler.ListJadwal)
+				rk.With(middleware.RequireRoles(domain.RoleAdminAkademik)).Post("/generate", koasHandler.Generate)
 			})
 		})
 	})

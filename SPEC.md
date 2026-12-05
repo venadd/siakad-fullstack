@@ -726,3 +726,23 @@ Table jadwal_rotasi_koas {
   '''
 }
 ```
+
+---
+
+## 7. Checklist Progres Implementasi
+
+### Fase Persiapan & Desain
+- [x] **Inisialisasi Standar Workspace:** `AGENTS.md`, 5 modular Agent Skills (`.agent/skills/`), dan `docs/AI-USAGE-LOG.md`.
+- [x] **Fase 1 — Requirement Analysis:** Pemetaan 18 tabel DBML, matriks aturan bisnis kritis, dan identifikasi ambiguitas/asumsi di `docs/REQUIREMENT-ANALYSIS.md`.
+- [x] **Fase 2 — System Design & Fondasi Monorepo:**
+  - [x] Struktur monorepo `/backend` (Go Clean Architecture) dan `/frontend` (React + TS + Vite + TanStack Query).
+  - [x] Migrasi PostgreSQL versioned (`000001_init_schema.{up,down}.sql`) & seed data (`001_seed_data.sql`).
+  - [x] Infrastruktur Docker (`docker-compose.yml`, `.env.example`, `Dockerfile` backend & frontend).
+  - [x] Dokumentasi `docs/ARSITEKTUR.md`, `docs/ERD.md`, dan `docs/API.md`.
+  - [x] Verifikasi build frontend (`tsc -b && vite build`), migrasi + seed (`19` tabel di schema `public`), dan endpoint `/api/v1/health` via Docker Compose.
+
+### Fase Implementasi Fitur (Lanjutan)
+- [ ] **Level 1 — Fondasi & Master Data:** CRUD Mahasiswa (validasi NIM), Dosen, Tahun Akademik, Blok + Komponen (total bobot 100%, OSCE $\ge 70$), Prasyarat Blok (anti-siklus), & UI Level 1.
+- [ ] **Level 2 — Autentikasi, RBAC, & KRS Blok:** Login/Refresh/Logout (JWT + SHA-256 `refresh_tokens`), RBAC middleware, KRS Blok transaksional (aktif, prasyarat `LULUS`, ulang hanya `TIDAK_LULUS`, maks 24 SKS), UI Login/KRS, & min. 8 unit test Go.
+- [ ] **Level 3 — Penilaian, Remedial, Audit Log, & Transkrip:** Input nilai/remedial (cap 70), kalkulasi kelulusan blok (OSCE $\ge 70$), lock & `ADMIN_OVERRIDE` + `audit_log_nilai`, IPS/IPK + ekspor CSV/PDF, UI Dosen/Mahasiswa, & unit test Go.
+- [ ] **Level 4A — Penjadwalan Rotasi Koas:** Master RS/Departemen/Periode/Kapasitas, generator Backtracking CSP (MRV + LCV) + rollback `422`, UI jadwal koas, & unit test Go.

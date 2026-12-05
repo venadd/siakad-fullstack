@@ -6,6 +6,8 @@ import { DashboardPage } from '../features/dashboard/DashboardPage';
 import { DosenPage } from '../features/dosen/DosenPage';
 import { KrsBlokPage } from '../features/krs/KrsBlokPage';
 import { MahasiswaPage } from '../features/mahasiswa/MahasiswaPage';
+import { PenilaianPage } from '../features/penilaian/PenilaianPage';
+import { TranskripPage } from '../features/transkrip/TranskripPage';
 import { ProtectedRoute } from './ProtectedRoute';
 
 export function AppRoutes() {
@@ -26,10 +28,12 @@ export function AppRoutes() {
 
         <Route element={<ProtectedRoute allowedRoles={['admin_akademik', 'dosen']} />}>
           <Route path="/blok-dosen" element={<BlokDosenPage />} />
+          <Route path="/penilaian" element={<PenilaianPage />} />
         </Route>
 
         <Route element={<ProtectedRoute allowedRoles={['mahasiswa', 'admin_akademik']} />}>
           <Route path="/krs" element={<KrsBlokPage />} />
+          <Route path="/transkrip" element={<TranskripPage />} />
         </Route>
 
         <Route path="*" element={<Navigate to="/" replace />} />

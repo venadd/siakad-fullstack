@@ -45,6 +45,8 @@ func main() {
 	authRepo := repository.NewAuthRepository(db)
 	blokDosenRepo := repository.NewBlokDosenRepository(db)
 	krsRepo := repository.NewKrsRepository(db)
+	nilaiRepo := repository.NewNilaiRepository(db)
+	transkripRepo := repository.NewTranskripRepository(db)
 
 	// Services
 	healthSvc := service.NewHealthService(db)
@@ -55,6 +57,8 @@ func main() {
 	authSvc := service.NewAuthService(authRepo, cfg.JWTSecret, cfg.AccessTokenTTL, cfg.RefreshTokenTTL)
 	blokDosenSvc := service.NewBlokDosenService(blokDosenRepo, blokRepo, dosenRepo, tahunAkademikRepo)
 	krsSvc := service.NewKrsService(krsRepo, mahasiswaRepo, tahunAkademikRepo, blokRepo)
+	nilaiSvc := service.NewNilaiService(nilaiRepo, blokRepo, tahunAkademikRepo, blokDosenRepo)
+	transkripSvc := service.NewTranskripService(transkripRepo, mahasiswaRepo)
 
 	// Handlers
 	healthHandler := handler.NewHealthHandler(healthSvc)
@@ -65,6 +69,8 @@ func main() {
 	authHandler := handler.NewAuthHandler(authSvc)
 	blokDosenHandler := handler.NewBlokDosenHandler(blokDosenSvc)
 	krsHandler := handler.NewKrsHandler(krsSvc)
+	nilaiHandler := handler.NewNilaiHandler(nilaiSvc)
+	transkripHandler := handler.NewTranskripHandler(transkripSvc)
 
 	r := chi.NewRouter()
 	r.Use(chimw.RequestID)
@@ -132,6 +138,30 @@ func main() {
 				kr.Get("/", krsHandler.List)
 				kr.Get("/overview", krsHandler.Overview)
 				kr.Post("/", krsHandler.Register)
+			})
+
+			// Level 3: Penilaian Multi-Komponen, Remedial, Lock, Override, & Audit Log
+			protected.With(middleware.RequireRoles(domain.RoleDosen, domain.RoleAdminAkademik)).
+				Get("/dosen/blok/{blokId}/peserta", nilaiHandler.GetPeserta)
+
+			protected.Route("/nilai", func(nr chi.Router) {
+				nr.With(middleware.RequireRoles(domain.RoleDosen, domain.RoleAdminAkademik)).
+					Put("/{krsBlokId}", nilaiHandler.Upsert)
+				nr.With(middleware.RequireRoles(domain.RoleDosen, domain.RoleAdminAkademik)).
+					Post("/{krsBlokId}/remedial", nilaiHandler.InputRemedial)
+				nr.With(middleware.RequireRoles(domain.RoleAdminAkademik)).
+					Post("/{krsBlokId}/override", nilaiHandler.AdminOverride)
+				nr.With(middleware.RequireRoles(domain.RoleAdminAkademik)).
+					Post("/{krsBlokId}/lock", nilaiHandler.Lock)
+				nr.With(middleware.RequireRoles(domain.RoleDosen, domain.RoleAdminAkademik)).
+					Get("/{krsBlokId}/audit-logs", nilaiHandler.ListAuditLogs)
+			})
+
+			// Level 3: Transkrip Akademik & Ekspor CSV/PDF
+			protected.Route("/transkrip", func(tr chi.Router) {
+				tr.Use(middleware.RequireRoles(domain.RoleMahasiswa, domain.RoleAdminAkademik))
+				tr.Get("/{mahasiswaId}", transkripHandler.Get)
+				tr.Get("/{mahasiswaId}/export", transkripHandler.Export)
 			})
 		})
 	})

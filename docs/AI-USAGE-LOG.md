@@ -88,6 +88,23 @@ Dokumen ini mencatat penggunaan asisten AI dalam perancangan, implementasi, dan 
   - `npm run build` (`tsc -b && vite build`): lulus tanpa error (`2.41s`).
   - Verifikasi live Docker Compose (`docker compose up --build -d`): seluruh 17 pengecekan endpoint Auth/RBAC/KRS (`401`, `200`, rotasi & reuse token, `403` kepemilikan data, `400` prasyarat/duplikat KRS, `201` registrasi KRS, `200` logout) lolos.
 
+---
+
+## Entri #6 — Fase 3C: Implementasi Level 3 (Penilaian Multi-Komponen, Remedial, Audit Log, & Transkrip)
+
+- **Tanggal:** 2026-12-05
+- **Fase:** Implementasi Level 3 (`feat/level-3-penilaian-transkrip`)
+- **Konteks / Prompt:**
+  Mengimplementasikan sistem penilaian multi-komponen (`MCQ`, `PBL`, `Skills_Lab`, `OSCE`), optimistic locking (`version`), aturan kelulusan wajib (`nilai_akhir >= 60` dan `OSCE >= 70`), remedial maksimal 1x (cap `70.00`), penguncian nilai & `ADMIN_OVERRIDE` + `audit_log_nilai` transaksional, transkrip IPS/IPK berbobot SKS, ekspor CSV/PDF, serta UI matriks penilaian dosen dan transkrip mahasiswa.
+- **Artefak yang Dihasilkan:**
+  - `backend/internal/domain/level3.go`, `repository/{nilai,transkrip}_repo.go`, `service/{nilai,transkrip}_service.go`, `handler/{nilai,transkrip}_handler.go`, `utils/export_transkrip.go` (CSV & `go-pdf/fpdf`), `service/nilai_transkrip_test.go`, `cmd/api/main.go`.
+  - `frontend/src/api/level3.ts`, `hooks/useLevel3.ts`, `features/penilaian/PenilaianPage.tsx`, `features/transkrip/TranskripPage.tsx`, pembaruan `Layout.tsx`, `AppRoutes.tsx`, dan `domain.ts`.
+- **Verifikasi & Koreksi:**
+  - `go test ./...` & `go build`: seluruh test (`TestNilaiService_MedicalGradingRules`, `TestCalculateTranskrip_WeightedIPKAndRetakeReplacement`, serta test Level 2) lulus.
+  - `npm run build` (`tsc -b && vite build`): lulus tanpa error (`2.51s`).
+  - Live Docker Compose (`docker compose up --build -d`): terverifikasi rata-rata `83.75` dengan `OSCE=65` berstatus `TIDAK_LULUS`; remedial OSCE `85` terpotong `70.00` menjadi `85.00` (`A`, `LULUS`); remedial ke-2 ditolak (`400`); `lock` menolak dosen (`403`); override tanpa alasan (`400`), stale version (`409`), override valid (`200`) tercatat di `audit_log_nilai`; transkrip (`200`, `403` kepemilikan), ekspor CSV (`text/csv`) dan PDF (`%PDF`, 1842 bytes) seluruhnya lolos.
+
+
 
 
 

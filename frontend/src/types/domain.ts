@@ -208,3 +208,96 @@ export interface RegisterKrsPayload {
   tahun_akademik_id: string;
   semester_ambil: number;
 }
+
+export type JenisPerubahanNilai =
+  | 'INPUT_NILAI'
+  | 'UPDATE_NILAI'
+  | 'INPUT_REMEDIAL'
+  | 'ADMIN_OVERRIDE';
+
+export interface KomponenNilaiDetail {
+  blok_komponen_id: string;
+  nama_komponen: JenisKomponen;
+  bobot: number;
+  nilai_minimal_lulus: number;
+  is_wajib: boolean;
+  nilai_komponen_id?: string | null;
+  nilai_awal?: number | null;
+  nilai_remedial?: number | null;
+  nilai_efektif?: number | null;
+  version: number;
+}
+
+export interface PesertaBlokRow {
+  krs_blok_id: string;
+  mahasiswa_id: string;
+  nim: string;
+  nama: string;
+  attempt_ke: number;
+  semester_ambil: number;
+  nilai_akhir?: number | null;
+  nilai_huruf?: string | null;
+  status: StatusKelulusan;
+  is_locked: boolean;
+  krs_version: number;
+  komponen_nilai: KomponenNilaiDetail[];
+}
+
+export interface PesertaBlokResponse {
+  blok: Blok;
+  tahun_akademik: TahunAkademik;
+  peserta: PesertaBlokRow[];
+}
+
+export interface InputNilaiPayload {
+  blok_komponen_id: string;
+  tipe: 'awal' | 'remedial';
+  nilai: number;
+  version?: number;
+  alasan?: string;
+}
+
+export interface AuditLogDetail {
+  id: string;
+  nilai_komponen_id: string;
+  nama_komponen: JenisKomponen;
+  diubah_oleh: string;
+  diubah_oleh_email: string;
+  jenis_perubahan: JenisPerubahanNilai;
+  nilai_lama?: number | null;
+  nilai_baru: number;
+  alasan?: string | null;
+  created_at: string;
+}
+
+export interface TranskripBlok {
+  krs_blok_id: string;
+  blok_id: string;
+  kode: string;
+  nama: string;
+  sks: number;
+  attempt_ke: number;
+  nilai_akhir?: number | null;
+  nilai_huruf?: string | null;
+  bobot_ipk?: number | null;
+  status: StatusKelulusan;
+  is_locked: boolean;
+  komponen: KomponenNilaiDetail[];
+}
+
+export interface TranskripSemester {
+  tahun_akademik_id: string;
+  tahun_akademik_kode: string;
+  semester_ambil: number;
+  ips: number;
+  total_sks: number;
+  blok_list: TranskripBlok[];
+}
+
+export interface TranskripResponse {
+  mahasiswa: Mahasiswa;
+  ipk: number;
+  total_sks_lulus: number;
+  total_sks_kumulatif: number;
+  semester_list: TranskripSemester[];
+}

@@ -301,3 +301,76 @@ export interface TranskripResponse {
   total_sks_kumulatif: number;
   semester_list: TranskripSemester[];
 }
+
+export interface RumahSakit {
+  id: string;
+  kode: string;
+  nama: string;
+  kota: string;
+}
+
+export interface DepartemenKlinik {
+  id: string;
+  kode: string;
+  nama: string;
+  durasi_minggu: number;
+  wajib: boolean;
+}
+
+export interface PeriodeRotasi {
+  id: string;
+  nama_periode: string;
+  tanggal_mulai: string;
+  tanggal_selesai: string;
+}
+
+export interface KapasitasRotasiDetail {
+  id: string;
+  departemen_id: string;
+  departemen_kode: string;
+  departemen_nama: string;
+  rumah_sakit_id: string;
+  rumah_sakit_kode: string;
+  rumah_sakit_nama: string;
+  periode_id: string;
+  periode_nama: string;
+  kuota: number;
+}
+
+export interface KoasMasterResponse {
+  rumah_sakit: RumahSakit[];
+  departemen: DepartemenKlinik[];
+  periode: PeriodeRotasi[];
+  kapasitas: KapasitasRotasiDetail[];
+}
+
+export interface JadwalRotasiKoasDetail {
+  id: string;
+  mahasiswa_id: string;
+  mahasiswa_nim: string;
+  mahasiswa_nama: string;
+  angkatan: number;
+  departemen_id: string;
+  departemen_kode: string;
+  departemen_nama: string;
+  rumah_sakit_id: string;
+  rumah_sakit_kode: string;
+  rumah_sakit_nama: string;
+  periode_id: string;
+  periode_nama: string;
+  tanggal_mulai: string;
+  tanggal_selesai: string;
+  created_at: string;
+}
+
+export interface GenerateKoasPayload {
+  angkatan: number;
+  periode_ids: string[];
+}
+
+export interface GenerateKoasResponse {
+  angkatan: number;
+  jumlah_mahasiswa: number;
+  jumlah_jadwal: number;
+  jadwal: JadwalRotasiKoasDetail[];
+}

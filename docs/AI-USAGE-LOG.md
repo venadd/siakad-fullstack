@@ -70,5 +70,24 @@ Dokumen ini mencatat penggunaan asisten AI dalam perancangan, implementasi, dan 
   - `docker compose up --build -d` berhasil membangun image Go & React serta menjalankan migrasi `000002`.
   - Verifikasi HTTP API: `GET` list/pagination/filter, `POST/PUT/DELETE` Mahasiswa, Dosen, Tahun Akademik, Blok (`200/201`), penolakan format NIM salah (`400`), duplikasi unique (`409`), bobot != 100% (`400`), OSCE min < 70 (`400`), siklus prasyarat (`400`), dan `GET` resource terhapus (`404`) seluruhnya lolos.
 
+---
+
+## Entri #5 — Fase 3B: Implementasi Level 2 (Auth, RBAC, & KRS Blok)
+
+- **Tanggal:** 2026-12-05
+- **Fase:** Implementasi Level 2 (`feat/level-2-auth-krs`)
+- **Konteks / Prompt:**
+  Mengimplementasikan autentikasi JWT + rotasi refresh token (SHA-256), bcrypt password verification, middleware RBAC + kepemilikan data backend, transaksi registrasi KRS Blok (aktif, prasyarat `LULUS`, batas 24 SKS, pengambilan ulang `TIDAK_LULUS`), unit test Go, serta UI Login, Route Guard, dan KRS Blok.
+- **Artefak yang Dihasilkan:**
+  - `backend/seed/001_seed_data.sql` — Memperbarui hash bcrypt akun demo agar terverifikasi cocok dengan `Password123!`.
+  - `backend/internal/domain/level2.go`, `middleware/auth.go`, `repository/{auth,blok_dosen,krs}_repo.go`, `service/{auth,blok_dosen,krs}_service.go`, `handler/{auth,blok_dosen,krs}_handler.go`, `cmd/api/main.go`.
+  - `backend/internal/service/{auth_service_test.go,krs_service_test.go}`, `backend/internal/handler/rbac_test.go` — 16 subtest table-driven Go.
+  - `frontend/src/api/{auth,authStorage,client,level2}.ts`, `context/AuthContext.tsx`, `routes/ProtectedRoute.tsx`, `features/auth/LoginPage.tsx`, `features/krs/KrsBlokPage.tsx`, `features/blok/BlokDosenPage.tsx`, pembaruan `Layout.tsx` & `DashboardPage.tsx`.
+- **Verifikasi & Koreksi:**
+  - `go test -v ./...` via Docker: seluruh 16 subtest (`TestRoleAndOwnershipEnforcement`, `TestAuthService_LoginRefreshLogout`, `TestKrsService_Register`) lulus.
+  - `npm run build` (`tsc -b && vite build`): lulus tanpa error (`2.41s`).
+  - Verifikasi live Docker Compose (`docker compose up --build -d`): seluruh 17 pengecekan endpoint Auth/RBAC/KRS (`401`, `200`, rotasi & reuse token, `403` kepemilikan data, `400` prasyarat/duplikat KRS, `201` registrasi KRS, `200` logout) lolos.
+
+
 
 

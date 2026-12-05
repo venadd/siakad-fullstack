@@ -74,3 +74,34 @@ Tabel `krs_blok` dan `nilai_komponen` memiliki kolom `version integer NOT NULL D
 | **Aturan bisnis lintas baris di Go Service Layer (bukan stored procedure/trigger)** | Mudah diuji menggunakan *table-driven unit tests* Go (`qa-security-verifier`), mudah dibaca, dan tidak mengikat logika bisnis ke dialek PL/pgSQL. | Aplikasi lain yang menulis langsung ke DB bisa melewati aturan service; dimitigasi dengan tetap memasang `CHECK` constraint & `UNIQUE` index di PostgreSQL untuk integritas dasar. |
 | **Backtracking CSP (MRV + LCV) untuk Rotasi Koas** | Menghasilkan penjadwalan eksak yang menjamin seluruh *hard constraints* (departemen wajib 1x, tanpa overlap periode, kapasitas RS) terpenuhi atau gagal secara deterministik (`422`). | Kompleksitas teoretis eksponensial pada skala sangat besar; dimitigasi dengan *forward checking* kuota serta pengurutan variabel MRV yang menyelesaikan skala angkatan standar dalam milidetik. |
 | **Refresh Token disimpan sebagai hash SHA-256** | Bila tabel `refresh_tokens` bocor, penyerang tetap tidak dapat memakai token mentah untuk memperbarui sesi. | Memerlukan komputasi hash setiap refresh/logout (overhead sangat kecil). |
+
+---
+
+## 6. Algoritma Penjadwalan Rotasi Koas (Level 4 Jalur A)
+
+Penjadwalan rotasi klinik mahasiswa koas (`SolveKoasSchedule` di [koas_service.go](../backend/internal/service/koas_service.go)) dimodelkan sebagai **Constraint Satisfaction Problem (CSP)** dan diselesaikan dengan **Backtracking Search + Forward Checking + Heuristik MRV & LCV** di dalam satu transaksi database.
+
+### 6.1 Model CSP & Hard Constraints
+- **Variabel:** Setiap pasangan `(mahasiswa_i, departemen_wajib_j)` sebanyak $M \times D$ variabel (di mana $M$ = jumlah mahasiswa aktif angkatan target, $D$ = jumlah departemen dengan `wajib = true`).
+- **Domain Nilai:** Pasangan `(periode_p, rumah_sakit_r)` yang memenuhi seluruh *hard constraints*:
+  1. Setiap mahasiswa mengikuti setiap departemen wajib tepat 1 kali (`UNIQUE(mahasiswa_id, departemen_id)`).
+  2. Satu mahasiswa menempati maksimal 1 rotasi per periode (`UNIQUE(mahasiswa_id, periode_id)`) dan **tidak ada rentang tanggal periode yang saling tumpang tindih** (`tanggal_mulai` s.d. `tanggal_selesai`).
+  3. Jumlah mahasiswa pada `(departemen_id, rumah_sakit_id, periode_id)` tidak melebihi `kapasitas_rotasi.kuota`.
+
+### 6.2 Strategi Pencarian (MRV + LCV + Forward Checking)
+1. **Pre-Validasi Kelayakan Cepat:** Sebelum backtracking dimulai, solver memeriksa:
+   - Jumlah periode non-overlap $\ge D$ (menggunakan *greedy interval scheduling* atas `tanggal_selesai`).
+   - Total kuota per departemen wajib di seluruh RS dan periode terpilih $\ge M$.
+2. **Minimum Remaining Values (MRV):** Pada setiap langkah rekursi, solver memilih variabel `(mahasiswa, departemen)` yang belum terisi dengan **jumlah kandidat slot `(periode, RS)` valid paling sedikit**. Jika ada variabel dengan `0` kandidat (*forward checking*), cabang langsung dipangkas (*prune*) dan melakukan *backtrack*.
+3. **Least Constraining Value (LCV):** Kandidat slot `(periode, RS)` diurutkan berdasarkan **sisa kuota tertinggi** terlebih dahulu agar slot RS berkapasitas kecil tidak cepat habis.
+
+### 6.3 Kompleksitas Waktu & Ruang
+- **Kompleksitas Waktu:**
+  - *Worst-case* teoretis eksponensial: $O\big((P \times R)^{M \times D}\big)$ dengan batas pengaman `maxSteps = 250.000` agar request tidak menggantung.
+  - Pada skala angkatan kedokteran standar dengan *forward checking* kuota dan MRV, ruang pencarian terpangkas drastis sehingga eksekusi selesai dalam hitungan milidetik.
+- **Kompleksitas Ruang:**
+  - $O(M \times D + D \times R \times P + P^2)$ untuk menyimpan array status penugasan variabel, matriks sisa kuota `remQuota[D][R][P]`, matriks overlap tanggal periode `overlaps[P][P]`, serta stack rekursi dengan kedalaman maksimal $M \times D$.
+
+### 6.4 Perilaku Saat Solusi Tidak Ditemukan (*Infeasible*)
+- Seluruh proses (`SELECT ... FOR UPDATE`, penghapusan jadwal lama angkatan target, dan penyisipan jadwal baru) berjalan dalam **satu transaksi PostgreSQL** (`defer tx.Rollback()`).
+- Apabila kapasitas RS/departemen kurang, periode terlalu sedikit, rentang tanggal periode tumpang tindih, atau kombinasi tidak memiliki solusi yang memenuhi seluruh constraint, transaksi di-*rollback* sepenuhnya (**tidak ada data jadwal parsial yang tersimpan**) dan API mengembalikan **`422 Unprocessable Entity`** beserta pesan diagnostik yang menjelaskan penyebab kegagalan.

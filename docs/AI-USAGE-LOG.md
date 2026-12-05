@@ -104,6 +104,24 @@ Dokumen ini mencatat penggunaan asisten AI dalam perancangan, implementasi, dan 
   - `npm run build` (`tsc -b && vite build`): lulus tanpa error (`2.51s`).
   - Live Docker Compose (`docker compose up --build -d`): terverifikasi rata-rata `83.75` dengan `OSCE=65` berstatus `TIDAK_LULUS`; remedial OSCE `85` terpotong `70.00` menjadi `85.00` (`A`, `LULUS`); remedial ke-2 ditolak (`400`); `lock` menolak dosen (`403`); override tanpa alasan (`400`), stale version (`409`), override valid (`200`) tercatat di `audit_log_nilai`; transkrip (`200`, `403` kepemilikan), ekspor CSV (`text/csv`) dan PDF (`%PDF`, 1842 bytes) seluruhnya lolos.
 
+---
+
+## Entri #7 — Fase 3D: Implementasi Level 4 Jalur A (Penjadwalan Rotasi Koas)
+
+- **Tanggal:** 2026-12-05
+- **Fase:** Implementasi Level 4A (`feat/level-4a-rotasi-koas`)
+- **Konteks / Prompt:**
+  Mengimplementasikan CRUD master `RumahSakit`, `DepartemenKlinik`, `PeriodeRotasi`, dan `KapasitasRotasi`, generator jadwal rotasi otomatis `POST /koas/jadwal/generate` & `POST /rotasi-koas/generate` berbasis Backtracking CSP (MRV + LCV + forward checking), UI manajemen kuota & matriks jadwal koas, serta dokumentasi algoritma di `docs/ARSITEKTUR.md`.
+- **Artefak yang Dihasilkan:**
+  - `backend/internal/domain/level4a.go`, `repository/koas_repo.go`, `service/koas_service.go`, `handler/koas_handler.go`, `service/koas_service_test.go`, `cmd/api/main.go`.
+  - `frontend/src/api/level4a.ts`, `hooks/useLevel4a.ts`, `features/koas/KoasPage.tsx`, pembaruan `Layout.tsx`, `AppRoutes.tsx`, dan `domain.ts`.
+  - `docs/ARSITEKTUR.md` — Menambahkan Bab 6 (*Algoritma Penjadwalan Rotasi Koas*, model CSP, heuristik MRV+LCV, kompleksitas waktu & ruang, serta perilaku rollback `422`).
+- **Verifikasi & Koreksi:**
+  - Memperbaiki deklarasi closure rekursif `backtrack` di `koas_service.go` agar terkompilasi bersih pada Go 1.23.
+  - `go test ./...` & `go build`: seluruh test (`TestSolveKoasSchedule` untuk kasus feasible 4 mahasiswa, defisit kuota `422`, periode kurang `422`, dan periode overlap `422`) lulus.
+  - `npm run build` (`tsc -b && vite build`): lulus tanpa error (`2.39s`).
+  - Live Docker Compose (`docker compose up --build -d`): CRUD master RS (`201/200`), generate angkatan 2022 (`201`, 3 mahasiswa $\rightarrow$ 12 penempatan rotasi), skenario infeasible (`422`) terbukti melakukan rollback penuh tanpa merusak 12 jadwal yang ada, serta RBAC mahasiswa self-only (`200` / `403`) lolos.
+
 
 
 

@@ -4,6 +4,7 @@ import { BlokDosenPage } from '../features/blok/BlokDosenPage';
 import { BlokPage } from '../features/blok/BlokPage';
 import { DashboardPage } from '../features/dashboard/DashboardPage';
 import { DosenPage } from '../features/dosen/DosenPage';
+import { KoasPage } from '../features/koas/KoasPage';
 import { KrsBlokPage } from '../features/krs/KrsBlokPage';
 import { MahasiswaPage } from '../features/mahasiswa/MahasiswaPage';
 import { PenilaianPage } from '../features/penilaian/PenilaianPage';
@@ -18,6 +19,7 @@ export function AppRoutes() {
 
         <Route element={<ProtectedRoute />}>
           <Route path="/" element={<DashboardPage />} />
+          <Route path="/koas" element={<KoasPage />} />
         </Route>
 
         <Route element={<ProtectedRoute allowedRoles={['admin_akademik']} />}>

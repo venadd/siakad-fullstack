@@ -93,15 +93,16 @@ type TahunAkademik struct {
 }
 
 type Blok struct {
-	ID        uuid.UUID      `json:"id"`
-	Kode      string         `json:"kode"`
-	Nama      string         `json:"nama"`
-	SKS       int            `json:"sks"`
-	Semester  int            `json:"semester"`
-	Komponen  []BlokKomponen `json:"komponen,omitempty"`
-	Prasyarat []uuid.UUID    `json:"prasyarat_ids,omitempty"`
-	CreatedAt time.Time      `json:"created_at"`
-	UpdatedAt time.Time      `json:"updated_at"`
+	ID           uuid.UUID      `json:"id"`
+	Kode         string         `json:"kode"`
+	Nama         string         `json:"nama"`
+	SKS          int            `json:"sks"`
+	Semester     int            `json:"semester"`
+	Komponen     []BlokKomponen `json:"komponen"`
+	PrasyaratIDs []uuid.UUID    `json:"prasyarat_ids"`
+	Prasyarat    []BlokSummary  `json:"prasyarat,omitempty"`
+	CreatedAt    time.Time      `json:"created_at"`
+	UpdatedAt    time.Time      `json:"updated_at"`
 }
 
 type BlokKomponen struct {

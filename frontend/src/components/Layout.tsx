@@ -1,6 +1,8 @@
 import { useState, type ReactNode } from 'react';
 import {
+  Award,
   BookOpen,
+  ClipboardCheck,
   ClipboardList,
   GraduationCap,
   LayoutDashboard,
@@ -36,7 +38,9 @@ const NAV_ITEMS: NavItem[] = [
   { to: '/blok', label: 'Kurikulum & Blok', icon: BookOpen, end: false, roles: ['admin_akademik'] },
   { to: '/dosen', label: 'Master Dosen', icon: UserCheck, end: false, roles: ['admin_akademik'] },
   { to: '/blok-dosen', label: 'Penugasan Blok', icon: UserCog, end: false, roles: ['admin_akademik', 'dosen'] },
+  { to: '/penilaian', label: 'Penilaian Blok', icon: ClipboardCheck, end: false, roles: ['admin_akademik', 'dosen'] },
   { to: '/krs', label: 'KRS Blok', icon: ClipboardList, end: false, roles: ['mahasiswa', 'admin_akademik'] },
+  { to: '/transkrip', label: 'Transkrip & IPK', icon: Award, end: false, roles: ['mahasiswa', 'admin_akademik'] },
 ];
 
 const ROLE_LABEL: Record<UserRole, string> = {

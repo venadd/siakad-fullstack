@@ -35,3 +35,22 @@ Dokumen ini mencatat penggunaan asisten AI dalam perancangan, implementasi, dan 
   - Seluruh 18 tabel DBML terverifikasi selaras dengan kebutuhan Level 1–3 dan Level 4A.
   - Ditemukan dua catatan sinkronisasi minor (regex NIM `^A12\.\d{4}\.\d{5}$` pada `SPEC.md` vs pola umum pada skill, serta belum adanya seksi halaman khusus Level 4A di `DESIGN.md`) yang sudah didokumentasikan agar konsisten saat implementasi.
 
+---
+
+## Entri #3 — Fase 2: System Design & Fondasi Monorepo
+
+- **Tanggal:** 2026-12-05
+- **Fase:** System Design & Project Scaffolding (`feat/phase-2-system-design`)
+- **Konteks / Prompt:**
+  Merancang dan membangun fondasi monorepo `/backend` (Go Clean Architecture), `/frontend` (React + TS + Vite + TanStack Query), migrasi SQL versioned & seed data PostgreSQL, `docker-compose.yml` + `.env.example`, serta dokumentasi `docs/ARSITEKTUR.md`, `docs/ERD.md`, dan `docs/API.md`.
+- **Artefak yang Dihasilkan:**
+  - `backend/migrations/000001_init_schema.{up,down}.sql` — 18 tabel, 5 enum, foreign keys, unique indexes, dan `CHECK` constraints (`nim`, rentang `0..100`, `OSCE >= 70`, `blok_id <> prasyarat_blok_id`).
+  - `backend/seed/001_seed_data.sql` — Data dummy Prodi Kedokteran (akun demo, mahasiswa, dosen, tahun akademik, blok berjenjang + prasyarat + komponen, master RS, departemen klinik, periode rotasi, kapasitas).
+  - `backend/` — Struktur `cmd/api`, `internal/{config,domain,repository,service,handler,middleware}`, dan `Dockerfile`.
+  - `frontend/` — Struktur `src/{api,components,features,hooks,routes,types}`, `StateViews.tsx` (loading/error/empty), tema UDINUS (`index.css`), dan `Dockerfile`.
+  - `docker-compose.yml` & `.env.example` — Orkestrasi `db`, `db-init` (migrasi + seed idempoten), `backend`, dan `frontend`.
+  - `docs/ARSITEKTUR.md`, `docs/ERD.md`, `docs/API.md`.
+- **Verifikasi & Refleksi:**
+  - `docker compose config` valid; build frontend (`tsc -b && vite build`) dan stack Docker diverifikasi sebelum merge ke `main`.
+
+

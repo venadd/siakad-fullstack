@@ -36,8 +36,25 @@ func main() {
 		}
 	}()
 
+	// Repositories
+	mahasiswaRepo := repository.NewMahasiswaRepository(db)
+	dosenRepo := repository.NewDosenRepository(db)
+	tahunAkademikRepo := repository.NewTahunAkademikRepository(db)
+	blokRepo := repository.NewBlokRepository(db)
+
+	// Services
 	healthSvc := service.NewHealthService(db)
+	mahasiswaSvc := service.NewMahasiswaService(mahasiswaRepo)
+	dosenSvc := service.NewDosenService(dosenRepo)
+	tahunAkademikSvc := service.NewTahunAkademikService(tahunAkademikRepo)
+	blokSvc := service.NewBlokService(blokRepo)
+
+	// Handlers
 	healthHandler := handler.NewHealthHandler(healthSvc)
+	mahasiswaHandler := handler.NewMahasiswaHandler(mahasiswaSvc)
+	dosenHandler := handler.NewDosenHandler(dosenSvc)
+	tahunAkademikHandler := handler.NewTahunAkademikHandler(tahunAkademikSvc)
+	blokHandler := handler.NewBlokHandler(blokSvc)
 
 	r := chi.NewRouter()
 	r.Use(chimw.RequestID)
@@ -48,6 +65,38 @@ func main() {
 
 	r.Route("/api/v1", func(api chi.Router) {
 		api.Get("/health", healthHandler.Check)
+
+		api.Route("/mahasiswa", func(mr chi.Router) {
+			mr.Get("/", mahasiswaHandler.List)
+			mr.Post("/", mahasiswaHandler.Create)
+			mr.Get("/{id}", mahasiswaHandler.GetByID)
+			mr.Put("/{id}", mahasiswaHandler.Update)
+			mr.Delete("/{id}", mahasiswaHandler.Delete)
+		})
+
+		api.Route("/dosen", func(dr chi.Router) {
+			dr.Get("/", dosenHandler.List)
+			dr.Post("/", dosenHandler.Create)
+			dr.Get("/{id}", dosenHandler.GetByID)
+			dr.Put("/{id}", dosenHandler.Update)
+			dr.Delete("/{id}", dosenHandler.Delete)
+		})
+
+		api.Route("/tahun-akademik", func(tr chi.Router) {
+			tr.Get("/", tahunAkademikHandler.List)
+			tr.Post("/", tahunAkademikHandler.Create)
+			tr.Get("/{id}", tahunAkademikHandler.GetByID)
+			tr.Put("/{id}", tahunAkademikHandler.Update)
+			tr.Delete("/{id}", tahunAkademikHandler.Delete)
+		})
+
+		api.Route("/blok", func(br chi.Router) {
+			br.Get("/", blokHandler.List)
+			br.Post("/", blokHandler.Create)
+			br.Get("/{id}", blokHandler.GetByID)
+			br.Put("/{id}", blokHandler.Update)
+			br.Delete("/{id}", blokHandler.Delete)
+		})
 	})
 
 	srv := &http.Server{

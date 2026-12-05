@@ -53,4 +53,22 @@ Dokumen ini mencatat penggunaan asisten AI dalam perancangan, implementasi, dan 
 - **Verifikasi & Refleksi:**
   - `docker compose config` valid; build frontend (`tsc -b && vite build`) dan stack Docker diverifikasi sebelum merge ke `main`.
 
+---
+
+## Entri #4 — Fase 3A: Implementasi Level 1 (Master Data & Kurikulum Blok)
+
+- **Tanggal:** 2026-12-05
+- **Fase:** Implementasi Level 1 (`feat/level-1-master-data`)
+- **Konteks / Prompt:**
+  Mengimplementasikan CRUD REST API Level 1 (`Mahasiswa`, `Dosen`, `TahunAkademik`, `Blok` + `blok_komponen` + `blok_prasyarat`), validasi NIM, total bobot 100% dalam transaksi, deteksi siklus prasyarat, pagination/filter/search, serta antarmuka React + TypeScript + TanStack Query.
+- **Artefak yang Dihasilkan:**
+  - `backend/migrations/000002_align_nim_check.{up,down}.sql` — Menyelaraskan `CHECK` constraint NIM PostgreSQL dengan regex `^[A-Z][0-9]{2}\.[0-9]{4}\.[0-9]{5}$`.
+  - `backend/internal/domain/level1.go`, `repository/{mahasiswa,dosen,tahun_akademik,blok}_repo.go`, `service/{mahasiswa,dosen,tahun_akademik,blok}_service.go`, `handler/{mahasiswa,dosen,tahun_akademik,blok}_handler.go`, `pagination.go`.
+  - `frontend/src/components/{Layout,StateViews}.tsx`, `frontend/src/api/level1.ts`, `frontend/src/hooks/useLevel1.ts`, `frontend/src/features/{dashboard/DashboardPage,mahasiswa/MahasiswaPage,blok/BlokPage,dosen/DosenPage}.tsx`.
+- **Verifikasi & Koreksi:**
+  - `npm run build` (`tsc -b && vite build`) lulus tanpa error.
+  - `docker compose up --build -d` berhasil membangun image Go & React serta menjalankan migrasi `000002`.
+  - Verifikasi HTTP API: `GET` list/pagination/filter, `POST/PUT/DELETE` Mahasiswa, Dosen, Tahun Akademik, Blok (`200/201`), penolakan format NIM salah (`400`), duplikasi unique (`409`), bobot != 100% (`400`), OSCE min < 70 (`400`), siklus prasyarat (`400`), dan `GET` resource terhapus (`404`) seluruhnya lolos.
+
+
 

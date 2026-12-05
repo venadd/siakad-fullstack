@@ -3,6 +3,8 @@ package handler
 import (
 	"encoding/json"
 	"errors"
+	"fmt"
+	"log"
 	"net/http"
 
 	"github.com/venadd/siakad-fullstack/backend/internal/domain"
@@ -17,20 +19,39 @@ type APIResponse struct {
 func WriteJSON(w http.ResponseWriter, status int, payload any) {
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(status)
-	_ = json.NewEncoder(w).Encode(APIResponse{
+	if err := json.NewEncoder(w).Encode(APIResponse{
 		Success: status >= 200 && status < 300,
 		Data:    payload,
-	})
+	}); err != nil {
+		log.Printf("handler.WriteJSON encode error: %v", err)
+	}
 }
 
 func WriteError(w http.ResponseWriter, err error) {
 	status := mapErrorToStatus(err)
+	msg := err.Error()
+	if status == http.StatusInternalServerError {
+		log.Printf("internal server error: %v", err)
+		msg = "terjadi kesalahan pada server"
+	}
+
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(status)
-	_ = json.NewEncoder(w).Encode(APIResponse{
+	if encErr := json.NewEncoder(w).Encode(APIResponse{
 		Success: false,
-		Error:   err.Error(),
-	})
+		Error:   msg,
+	}); encErr != nil {
+		log.Printf("handler.WriteError encode error: %v", encErr)
+	}
+}
+
+func DecodeJSON(r *http.Request, dst any) error {
+	dec := json.NewDecoder(r.Body)
+	dec.DisallowUnknownFields()
+	if err := dec.Decode(dst); err != nil {
+		return fmt.Errorf("payload JSON tidak valid: %w", domain.ErrBadRequest)
+	}
+	return nil
 }
 
 func mapErrorToStatus(err error) int {

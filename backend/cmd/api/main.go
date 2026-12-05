@@ -13,6 +13,7 @@ import (
 	"github.com/go-chi/chi/v5"
 	chimw "github.com/go-chi/chi/v5/middleware"
 	"github.com/venadd/siakad-fullstack/backend/internal/config"
+	"github.com/venadd/siakad-fullstack/backend/internal/domain"
 	"github.com/venadd/siakad-fullstack/backend/internal/handler"
 	"github.com/venadd/siakad-fullstack/backend/internal/middleware"
 	"github.com/venadd/siakad-fullstack/backend/internal/repository"
@@ -41,6 +42,9 @@ func main() {
 	dosenRepo := repository.NewDosenRepository(db)
 	tahunAkademikRepo := repository.NewTahunAkademikRepository(db)
 	blokRepo := repository.NewBlokRepository(db)
+	authRepo := repository.NewAuthRepository(db)
+	blokDosenRepo := repository.NewBlokDosenRepository(db)
+	krsRepo := repository.NewKrsRepository(db)
 
 	// Services
 	healthSvc := service.NewHealthService(db)
@@ -48,6 +52,9 @@ func main() {
 	dosenSvc := service.NewDosenService(dosenRepo)
 	tahunAkademikSvc := service.NewTahunAkademikService(tahunAkademikRepo)
 	blokSvc := service.NewBlokService(blokRepo)
+	authSvc := service.NewAuthService(authRepo, cfg.JWTSecret, cfg.AccessTokenTTL, cfg.RefreshTokenTTL)
+	blokDosenSvc := service.NewBlokDosenService(blokDosenRepo, blokRepo, dosenRepo, tahunAkademikRepo)
+	krsSvc := service.NewKrsService(krsRepo, mahasiswaRepo, tahunAkademikRepo, blokRepo)
 
 	// Handlers
 	healthHandler := handler.NewHealthHandler(healthSvc)
@@ -55,6 +62,9 @@ func main() {
 	dosenHandler := handler.NewDosenHandler(dosenSvc)
 	tahunAkademikHandler := handler.NewTahunAkademikHandler(tahunAkademikSvc)
 	blokHandler := handler.NewBlokHandler(blokSvc)
+	authHandler := handler.NewAuthHandler(authSvc)
+	blokDosenHandler := handler.NewBlokDosenHandler(blokDosenSvc)
+	krsHandler := handler.NewKrsHandler(krsSvc)
 
 	r := chi.NewRouter()
 	r.Use(chimw.RequestID)
@@ -64,38 +74,65 @@ func main() {
 	r.Use(middleware.CORS(cfg.CORSOrigin))
 
 	r.Route("/api/v1", func(api chi.Router) {
+		// Public routes
 		api.Get("/health", healthHandler.Check)
+		api.Post("/auth/login", authHandler.Login)
+		api.Post("/auth/refresh", authHandler.Refresh)
+		api.Post("/auth/logout", authHandler.Logout)
 
-		api.Route("/mahasiswa", func(mr chi.Router) {
-			mr.Get("/", mahasiswaHandler.List)
-			mr.Post("/", mahasiswaHandler.Create)
-			mr.Get("/{id}", mahasiswaHandler.GetByID)
-			mr.Put("/{id}", mahasiswaHandler.Update)
-			mr.Delete("/{id}", mahasiswaHandler.Delete)
-		})
+		// Protected routes
+		api.Group(func(protected chi.Router) {
+			protected.Use(middleware.Authenticate(cfg.JWTSecret))
 
-		api.Route("/dosen", func(dr chi.Router) {
-			dr.Get("/", dosenHandler.List)
-			dr.Post("/", dosenHandler.Create)
-			dr.Get("/{id}", dosenHandler.GetByID)
-			dr.Put("/{id}", dosenHandler.Update)
-			dr.Delete("/{id}", dosenHandler.Delete)
-		})
+			protected.Get("/auth/me", authHandler.Me)
 
-		api.Route("/tahun-akademik", func(tr chi.Router) {
-			tr.Get("/", tahunAkademikHandler.List)
-			tr.Post("/", tahunAkademikHandler.Create)
-			tr.Get("/{id}", tahunAkademikHandler.GetByID)
-			tr.Put("/{id}", tahunAkademikHandler.Update)
-			tr.Delete("/{id}", tahunAkademikHandler.Delete)
-		})
+			// Mahasiswa: admin full CRUD; mahasiswa can view own profile via GET /{id}
+			protected.Route("/mahasiswa", func(mr chi.Router) {
+				mr.With(middleware.RequireRoles(domain.RoleAdminAkademik)).Get("/", mahasiswaHandler.List)
+				mr.With(middleware.RequireRoles(domain.RoleAdminAkademik)).Post("/", mahasiswaHandler.Create)
+				mr.With(middleware.RequireRoles(domain.RoleAdminAkademik, domain.RoleMahasiswa)).Get("/{id}", mahasiswaHandler.GetByID)
+				mr.With(middleware.RequireRoles(domain.RoleAdminAkademik)).Put("/{id}", mahasiswaHandler.Update)
+				mr.With(middleware.RequireRoles(domain.RoleAdminAkademik)).Delete("/{id}", mahasiswaHandler.Delete)
+			})
 
-		api.Route("/blok", func(br chi.Router) {
-			br.Get("/", blokHandler.List)
-			br.Post("/", blokHandler.Create)
-			br.Get("/{id}", blokHandler.GetByID)
-			br.Put("/{id}", blokHandler.Update)
-			br.Delete("/{id}", blokHandler.Delete)
+			// Dosen: admin only
+			protected.Route("/dosen", func(dr chi.Router) {
+				dr.Use(middleware.RequireRoles(domain.RoleAdminAkademik))
+				dr.Get("/", dosenHandler.List)
+				dr.Post("/", dosenHandler.Create)
+				dr.Get("/{id}", dosenHandler.GetByID)
+				dr.Put("/{id}", dosenHandler.Update)
+				dr.Delete("/{id}", dosenHandler.Delete)
+			})
+
+			// Tahun Akademik: read for all authenticated; write for admin
+			protected.Route("/tahun-akademik", func(tr chi.Router) {
+				tr.Get("/", tahunAkademikHandler.List)
+				tr.Get("/{id}", tahunAkademikHandler.GetByID)
+				tr.With(middleware.RequireRoles(domain.RoleAdminAkademik)).Post("/", tahunAkademikHandler.Create)
+				tr.With(middleware.RequireRoles(domain.RoleAdminAkademik)).Put("/{id}", tahunAkademikHandler.Update)
+				tr.With(middleware.RequireRoles(domain.RoleAdminAkademik)).Delete("/{id}", tahunAkademikHandler.Delete)
+			})
+
+			// Blok & Penugasan Dosen
+			protected.Route("/blok", func(br chi.Router) {
+				br.Get("/", blokHandler.List)
+				br.Get("/{id}", blokHandler.GetByID)
+				br.With(middleware.RequireRoles(domain.RoleAdminAkademik)).Post("/", blokHandler.Create)
+				br.With(middleware.RequireRoles(domain.RoleAdminAkademik)).Put("/{id}", blokHandler.Update)
+				br.With(middleware.RequireRoles(domain.RoleAdminAkademik)).Delete("/{id}", blokHandler.Delete)
+				br.With(middleware.RequireRoles(domain.RoleAdminAkademik)).Post("/{id}/dosen", blokDosenHandler.Assign)
+			})
+
+			protected.With(middleware.RequireRoles(domain.RoleAdminAkademik, domain.RoleDosen)).Get("/blok-dosen", blokDosenHandler.List)
+
+			// KRS Blok (Mahasiswa self-only or Admin Akademik)
+			protected.Route("/krs", func(kr chi.Router) {
+				kr.Use(middleware.RequireRoles(domain.RoleMahasiswa, domain.RoleAdminAkademik))
+				kr.Get("/", krsHandler.List)
+				kr.Get("/overview", krsHandler.Overview)
+				kr.Post("/", krsHandler.Register)
+			})
 		})
 	})
 

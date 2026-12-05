@@ -1,10 +1,12 @@
 package handler
 
 import (
+	"fmt"
 	"net/http"
 	"strings"
 
 	"github.com/venadd/siakad-fullstack/backend/internal/domain"
+	"github.com/venadd/siakad-fullstack/backend/internal/middleware"
 	"github.com/venadd/siakad-fullstack/backend/internal/service"
 )
 
@@ -50,6 +52,13 @@ func (h *MahasiswaHandler) GetByID(w http.ResponseWriter, r *http.Request) {
 	if err != nil {
 		WriteError(w, err)
 		return
+	}
+
+	if actor, ok := middleware.GetActor(r.Context()); ok && actor.Role == domain.RoleMahasiswa {
+		if actor.MahasiswaID == nil || *actor.MahasiswaID != id {
+			WriteError(w, fmt.Errorf("mahasiswa hanya dapat mengakses profilnya sendiri: %w", domain.ErrForbidden))
+			return
+		}
 	}
 
 	item, err := h.svc.GetByID(r.Context(), id)

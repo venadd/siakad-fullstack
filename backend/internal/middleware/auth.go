@@ -12,24 +12,37 @@ import (
 
 type contextKey string
 
-const (
-	UserIDKey   contextKey = "user_id"
-	UserRoleKey contextKey = "user_role"
-)
+const ActorContextKey contextKey = "auth_actor"
+
+type Actor struct {
+	UserID      uuid.UUID
+	Role        domain.UserRole
+	MahasiswaID *uuid.UUID
+	DosenID     *uuid.UUID
+}
 
 type Claims struct {
-	UserID uuid.UUID       `json:"user_id"`
-	Role   domain.UserRole `json:"role"`
+	UserID      uuid.UUID       `json:"user_id"`
+	Role        domain.UserRole `json:"role"`
+	MahasiswaID *uuid.UUID      `json:"mahasiswa_id,omitempty"`
+	DosenID     *uuid.UUID      `json:"dosen_id,omitempty"`
 	jwt.RegisteredClaims
 }
 
-// Authenticate validates the Bearer JWT and injects user_id and role into request context.
+// GetActor extracts the authenticated actor from request context.
+func GetActor(ctx context.Context) (Actor, bool) {
+	actor, ok := ctx.Value(ActorContextKey).(Actor)
+	return actor, ok
+}
+
+// Authenticate validates the Bearer JWT and injects Actor into request context.
 func Authenticate(jwtSecret string) func(http.Handler) http.Handler {
 	return func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			authHeader := r.Header.Get("Authorization")
 			if !strings.HasPrefix(authHeader, "Bearer ") {
-				http.Error(w, `{"success":false,"error":"unauthorized"}`, http.StatusUnauthorized)
+				w.Header().Set("Content-Type", "application/json")
+				http.Error(w, `{"success":false,"error":"unauthorized: token diperlukan"}`, http.StatusUnauthorized)
 				return
 			}
 
@@ -42,12 +55,18 @@ func Authenticate(jwtSecret string) func(http.Handler) http.Handler {
 				return []byte(jwtSecret), nil
 			})
 			if err != nil || !token.Valid {
-				http.Error(w, `{"success":false,"error":"invalid token"}`, http.StatusUnauthorized)
+				w.Header().Set("Content-Type", "application/json")
+				http.Error(w, `{"success":false,"error":"unauthorized: token tidak valid atau kedaluwarsa"}`, http.StatusUnauthorized)
 				return
 			}
 
-			ctx := context.WithValue(r.Context(), UserIDKey, claims.UserID)
-			ctx = context.WithValue(ctx, UserRoleKey, claims.Role)
+			actor := Actor{
+				UserID:      claims.UserID,
+				Role:        claims.Role,
+				MahasiswaID: claims.MahasiswaID,
+				DosenID:     claims.DosenID,
+			}
+			ctx := context.WithValue(r.Context(), ActorContextKey, actor)
 			next.ServeHTTP(w, r.WithContext(ctx))
 		})
 	}
@@ -62,13 +81,15 @@ func RequireRoles(roles ...domain.UserRole) func(http.Handler) http.Handler {
 
 	return func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-			role, ok := r.Context().Value(UserRoleKey).(domain.UserRole)
+			actor, ok := GetActor(r.Context())
 			if !ok {
+				w.Header().Set("Content-Type", "application/json")
 				http.Error(w, `{"success":false,"error":"forbidden"}`, http.StatusForbidden)
 				return
 			}
-			if _, exists := allowed[role]; !exists {
-				http.Error(w, `{"success":false,"error":"forbidden"}`, http.StatusForbidden)
+			if _, exists := allowed[actor.Role]; !exists {
+				w.Header().Set("Content-Type", "application/json")
+				http.Error(w, `{"success":false,"error":"forbidden: role tidak memiliki akses"}`, http.StatusForbidden)
 				return
 			}
 			next.ServeHTTP(w, r)

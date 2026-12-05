@@ -28,6 +28,11 @@ Seluruh sesi pengerjaan di repository ini wajib merujuk pada [SPEC.md](./SPEC.md
 ### 5. Disiplin Dokumentasi AI
 - Setiap kali selesai mengerjakan sebuah modul atau memperbaiki bug, wajib mencatat **ringkasan prompt, output, hasil verifikasi, dan koreksi manual** ke dalam [docs/AI-USAGE-LOG.md](./docs/AI-USAGE-LOG.md).
 
+### 6. Disiplin Git Workflow
+- **Dilarang mengerjakan fitur langsung di branch `main`.** Selalu buat branch baru per fitur atau level sebelum mulai coding (contoh: `feat/db-migrations`, `feat/level-1-master-data`, `feat/level-2-auth-krs`, `feat/level-3-penilaian-transkrip`, `feat/level-4a-rotasi-koas`).
+- Buat commit kecil yang bermakna per unit perubahan dengan pesan deskriptif (format *Conventional Commits*, mis. `feat(krs): ...`, `fix(nilai): ...`, `test(koas): ...`), bukan satu commit besar di akhir.
+- Merge ke `main` (dengan `--no-ff` agar riwayat branch terlihat) hanya setelah fitur selesai dan teruji.
+
 ---
 
 ## Agent Skills Modular (`.agent/skills/`)

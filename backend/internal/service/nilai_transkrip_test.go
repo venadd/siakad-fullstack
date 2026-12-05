@@ -118,8 +118,30 @@ func TestNilaiService_MedicalGradingRules(t *testing.T) {
 		{ID: osceID, BlokID: blokID, NamaKomponen: domain.KomponenOSCE, Bobot: 30, NilaiMinimalLulus: 70, IsWajib: true},
 	}
 
-	t.Run("rata-rata tinggi (82.4) tapi OSCE 68 (< 70) harus TIDAK_LULUS", func(t *testing.T) {
-		mcqVal := 90.0 // 90*0.7 + 68*0.3 = 63 + 20.4 = 83.4 (>= 80)
+	t.Run("gagal akses dosen yang bukan pengampu blok tersebut (403 Forbidden)", func(t *testing.T) {
+		txRepo := &fakeNilaiTxRepo{
+			krs:          &domain.KrsBlok{ID: krsID, BlokID: blokID, TahunAkademikID: taID, Version: 1},
+			komponenList: komps,
+			nilaiMap:     map[uuid.UUID]domain.NilaiKomponen{},
+			konversi:     defaultKonversi(),
+		}
+		svc := NewNilaiService(&fakeNilaiRepo{txRepo: txRepo}, nil, nil, &fakeBlokDosenRepo{assigned: false})
+		nonAssignedDosen := middleware.Actor{UserID: uuid.New(), Role: domain.RoleDosen, DosenID: &dosenID}
+
+		if _, err := svc.InputOrUpdateNilai(context.Background(), nonAssignedDosen, krsID, domain.InputNilaiRequest{
+			BlokKomponenID: mcqID, Tipe: "awal", Nilai: 80,
+		}, false); !errors.Is(err, domain.ErrForbidden) {
+			t.Fatalf("expected ErrForbidden on InputOrUpdateNilai by non-assigned dosen, got %v", err)
+		}
+
+		if _, err := svc.ListAuditLogs(context.Background(), nonAssignedDosen, krsID); !errors.Is(err, domain.ErrForbidden) {
+			t.Fatalf("expected ErrForbidden on ListAuditLogs by non-assigned dosen, got %v", err)
+		}
+	})
+
+	t.Run("rata-rata tinggi (82.50) tapi OSCE 68 (< 70) harus TIDAK_LULUS", func(t *testing.T) {
+		// 88.71*0.7 + 68*0.3 = 62.097 + 20.4 = 82.50
+		mcqVal := 88.71
 		txRepo := &fakeNilaiTxRepo{
 			krs:          &domain.KrsBlok{ID: krsID, BlokID: blokID, TahunAkademikID: taID, Version: 1},
 			komponenList: komps,

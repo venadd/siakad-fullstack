@@ -25,6 +25,27 @@ export interface HealthStatus {
   service: string;
 }
 
+export interface AuthUserProfile {
+  id: string;
+  email: string;
+  role: UserRole;
+  mahasiswa_id?: string | null;
+  dosen_id?: string | null;
+  nama: string;
+}
+
+export interface AuthTokenPair {
+  access_token: string;
+  refresh_token: string;
+  expires_in_seconds: number;
+  user: AuthUserProfile;
+}
+
+export interface LoginPayload {
+  email: string;
+  password: string;
+}
+
 export interface Mahasiswa {
   id: string;
   user_id?: string | null;
@@ -118,4 +139,72 @@ export interface UpsertBlokPayload {
   semester: number;
   prasyarat_ids: string[];
   komponen: KomponenInput[];
+}
+
+export interface BlokDosenAssignment {
+  blok_id: string;
+  blok_kode: string;
+  blok_nama: string;
+  sks: number;
+  semester: number;
+  dosen_id: string;
+  dosen_nama: string;
+  tahun_akademik_id: string;
+  tahun_akademik_kode: string;
+}
+
+export interface AssignBlokDosenPayload {
+  dosen_id: string;
+  tahun_akademik_id: string;
+}
+
+export interface KrsBlokDetail {
+  id: string;
+  mahasiswa_id: string;
+  blok_id: string;
+  tahun_akademik_id: string;
+  semester_ambil: number;
+  attempt_ke: number;
+  nilai_akhir?: number | null;
+  nilai_huruf?: string | null;
+  status: StatusKelulusan;
+  is_locked: boolean;
+  version: number;
+  created_at: string;
+  updated_at: string;
+  blok_kode: string;
+  blok_nama: string;
+  sks: number;
+  blok_semester: number;
+  tahun_akademik_kode: string;
+  mahasiswa_nim: string;
+  mahasiswa_nama: string;
+}
+
+export interface AvailableBlokForKrs extends Blok {
+  prasyarat_terpenuhi: boolean;
+  prasyarat_kurang: string[];
+  sudah_lulus: boolean;
+  sedang_diambil: boolean;
+  bisa_ambil_ulang: boolean;
+  attempt_berikutnya: number;
+  bisa_registrasi: boolean;
+  alasan_blokir?: string;
+}
+
+export interface KrsOverview {
+  mahasiswa: Mahasiswa;
+  tahun_akademik: TahunAkademik;
+  total_sks_diambil: number;
+  max_sks: number;
+  sisa_sks: number;
+  daftar_krs: KrsBlokDetail[];
+  blok_tersedia: AvailableBlokForKrs[];
+}
+
+export interface RegisterKrsPayload {
+  mahasiswa_id?: string;
+  blok_id: string;
+  tahun_akademik_id: string;
+  semester_ambil: number;
 }

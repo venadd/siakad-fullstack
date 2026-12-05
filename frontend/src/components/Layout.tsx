@@ -1,15 +1,20 @@
 import { useState, type ReactNode } from 'react';
 import {
   BookOpen,
+  ClipboardList,
   GraduationCap,
   LayoutDashboard,
+  LogOut,
   Menu,
   UserCheck,
+  UserCog,
   Users,
   X,
 } from 'lucide-react';
-import { NavLink } from 'react-router-dom';
+import { NavLink, useNavigate } from 'react-router-dom';
+import { useAuth } from '../context/AuthContext';
 import { useTahunAkademikList } from '../hooks/useLevel1';
+import type { UserRole } from '../types/domain';
 
 interface LayoutProps {
   title: string;
@@ -17,17 +22,42 @@ interface LayoutProps {
   children: ReactNode;
 }
 
-const NAV_ITEMS = [
-  { to: '/', label: 'Dashboard', icon: LayoutDashboard, end: true },
-  { to: '/mahasiswa', label: 'Master Mahasiswa', icon: Users, end: false },
-  { to: '/blok', label: 'Kurikulum & Blok', icon: BookOpen, end: false },
-  { to: '/dosen', label: 'Master Dosen', icon: UserCheck, end: false },
+interface NavItem {
+  to: string;
+  label: string;
+  icon: typeof LayoutDashboard;
+  end: boolean;
+  roles: UserRole[];
+}
+
+const NAV_ITEMS: NavItem[] = [
+  { to: '/', label: 'Dashboard', icon: LayoutDashboard, end: true, roles: ['admin_akademik', 'dosen', 'mahasiswa'] },
+  { to: '/mahasiswa', label: 'Master Mahasiswa', icon: Users, end: false, roles: ['admin_akademik'] },
+  { to: '/blok', label: 'Kurikulum & Blok', icon: BookOpen, end: false, roles: ['admin_akademik'] },
+  { to: '/dosen', label: 'Master Dosen', icon: UserCheck, end: false, roles: ['admin_akademik'] },
+  { to: '/blok-dosen', label: 'Penugasan Blok', icon: UserCog, end: false, roles: ['admin_akademik', 'dosen'] },
+  { to: '/krs', label: 'KRS Blok', icon: ClipboardList, end: false, roles: ['mahasiswa', 'admin_akademik'] },
 ];
+
+const ROLE_LABEL: Record<UserRole, string> = {
+  admin_akademik: 'Admin Akademik',
+  dosen: 'Dosen',
+  mahasiswa: 'Mahasiswa',
+};
 
 export function Layout({ title, subtitle, children }: LayoutProps) {
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const { user, logout } = useAuth();
+  const navigate = useNavigate();
   const { data: activeYearData } = useTahunAkademikList({ is_aktif: true, limit: 1 });
   const activeYear = activeYearData?.items[0];
+
+  const visibleNav = NAV_ITEMS.filter((item) => (user ? item.roles.includes(user.role) : false));
+
+  const handleLogout = async () => {
+    await logout();
+    navigate('/login', { replace: true });
+  };
 
   return (
     <div className="app-shell">
@@ -56,7 +86,7 @@ export function Layout({ title, subtitle, children }: LayoutProps) {
         </div>
 
         <nav className="sidebar-nav" aria-label="Navigasi Utama">
-          {NAV_ITEMS.map((item) => {
+          {visibleNav.map((item) => {
             const Icon = item.icon;
             return (
               <NavLink
@@ -80,10 +110,32 @@ export function Layout({ title, subtitle, children }: LayoutProps) {
             marginTop: '16px',
             fontSize: '12px',
             color: '#DBEAFE',
+            display: 'flex',
+            flexDirection: 'column',
+            gap: '10px',
           }}
         >
-          <div style={{ fontWeight: 600, color: '#F2C65C' }}>Role: Admin Akademik</div>
-          <div style={{ marginTop: '2px' }}>Mode Fondasi Level 1</div>
+          <div>
+            <div style={{ fontWeight: 700, color: '#FFFFFF' }}>{user?.nama ?? '-'}</div>
+            <div style={{ fontWeight: 600, color: '#F2C65C', marginTop: '2px' }}>
+              {user ? ROLE_LABEL[user.role] : '-'}
+            </div>
+          </div>
+          <button
+            type="button"
+            className="btn btn-sm"
+            style={{
+              backgroundColor: 'rgba(255,255,255,0.12)',
+              color: '#FFFFFF',
+              justifyContent: 'flex-start',
+            }}
+            onClick={() => {
+              void handleLogout();
+            }}
+          >
+            <LogOut size={15} />
+            Keluar
+          </button>
         </div>
       </aside>
 

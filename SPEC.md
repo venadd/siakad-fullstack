@@ -742,7 +742,7 @@ Table jadwal_rotasi_koas {
   - [x] Verifikasi build frontend (`tsc -b && vite build`), migrasi + seed (`19` tabel di schema `public`), dan endpoint `/api/v1/health` via Docker Compose.
 
 ### Fase Implementasi Fitur (Lanjutan)
-- [ ] **Level 1 — Fondasi & Master Data:** CRUD Mahasiswa (validasi NIM), Dosen, Tahun Akademik, Blok + Komponen (total bobot 100%, OSCE $\ge 70$), Prasyarat Blok (anti-siklus), & UI Level 1.
+- [x] **Level 1 — Fondasi & Master Data:** CRUD Mahasiswa (validasi NIM), Dosen, Tahun Akademik, Blok + Komponen (total bobot 100%, OSCE $\ge 70$), Prasyarat Blok (anti-siklus), & UI Level 1.
 - [ ] **Level 2 — Autentikasi, RBAC, & KRS Blok:** Login/Refresh/Logout (JWT + SHA-256 `refresh_tokens`), RBAC middleware, KRS Blok transaksional (aktif, prasyarat `LULUS`, ulang hanya `TIDAK_LULUS`, maks 24 SKS), UI Login/KRS, & min. 8 unit test Go.
 - [ ] **Level 3 — Penilaian, Remedial, Audit Log, & Transkrip:** Input nilai/remedial (cap 70), kalkulasi kelulusan blok (OSCE $\ge 70$), lock & `ADMIN_OVERRIDE` + `audit_log_nilai`, IPS/IPK + ekspor CSV/PDF, UI Dosen/Mahasiswa, & unit test Go.
 - [ ] **Level 4A — Penjadwalan Rotasi Koas:** Master RS/Departemen/Periode/Kapasitas, generator Backtracking CSP (MRV + LCV) + rollback `422`, UI jadwal koas, & unit test Go.

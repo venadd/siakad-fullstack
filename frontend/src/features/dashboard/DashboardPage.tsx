@@ -39,7 +39,12 @@ export function DashboardPage() {
     (isDosen && blokDosen.isLoading) ||
     (isMahasiswa && krsOverview.isLoading);
 
-  const isError = health.isError || tahunAkademik.isError;
+  const isError =
+    health.isError ||
+    tahunAkademik.isError ||
+    (isAdmin && (mahasiswa.isError || dosen.isError || blok.isError)) ||
+    (isDosen && blokDosen.isError) ||
+    (isMahasiswa && krsOverview.isError);
 
   return (
     <Layout

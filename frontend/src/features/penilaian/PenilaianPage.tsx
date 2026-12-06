@@ -296,7 +296,7 @@ export function PenilaianPage() {
           </div>
         )}
 
-        {!activeBlokId && !dosenAssignments.isLoading && (
+        {!activeBlokId && !dosenAssignments.isLoading && !allBloks.isLoading && !allTA.isLoading && (
           <EmptyState
             title="Belum Ada Penugasan Blok"
             description="Anda belum ditugaskan pada blok manapun untuk tahun akademik terpilih."

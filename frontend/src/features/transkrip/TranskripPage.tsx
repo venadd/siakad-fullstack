@@ -123,6 +123,13 @@ export function TranskripPage() {
           />
         )}
 
+        {!transkripQuery.isLoading && !transkripQuery.isError && !data && (
+          <EmptyState
+            title="Data Transkrip Belum Tersedia"
+            description="Pilih mahasiswa atau pastikan akun mahasiswa telah tertaut dengan profil akademik."
+          />
+        )}
+
         {!transkripQuery.isLoading && !transkripQuery.isError && data && (
           <>
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '16px' }}>

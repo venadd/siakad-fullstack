@@ -243,6 +243,13 @@ func TestNilaiService_MedicalGradingRules(t *testing.T) {
 			t.Fatalf("expected ErrBadRequest when admin override lacks alasan, got %v", err)
 		}
 
+		// Tanpa menyertakan version saat update harus mengembalikan ErrConflict (409)
+		if _, err := svc.InputOrUpdateNilai(context.Background(), adminActor, krsID, domain.InputNilaiRequest{
+			BlokKomponenID: mcqID, Tipe: "awal", Nilai: 85, Version: nil, Alasan: "Koreksi berkas ujian",
+		}, true); !errors.Is(err, domain.ErrConflict) {
+			t.Fatalf("expected ErrConflict when version is omitted on update, got %v", err)
+		}
+
 		// Konflik optimistic locking (version 99 != 1)
 		staleVer := 99
 		if _, err := svc.InputOrUpdateNilai(context.Background(), adminActor, krsID, domain.InputNilaiRequest{

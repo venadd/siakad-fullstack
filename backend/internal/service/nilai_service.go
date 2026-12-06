@@ -178,10 +178,10 @@ func (s *NilaiService) InputOrUpdateNilai(
 					jenisPerubahan = domain.PerubahanAdminOverride
 				}
 			} else {
-				expectedVer := existing.Version
-				if input.Version != nil {
-					expectedVer = *input.Version
+				if input.Version == nil {
+					return fmt.Errorf("version wajib disertakan untuk pembaruan nilai komponen: %w", domain.ErrConflict)
 				}
+				expectedVer := *input.Version
 				nilaiLama = existing.NilaiAwal
 				eff := nilaiRounded
 				if existing.NilaiRemedial != nil {
@@ -214,11 +214,11 @@ func (s *NilaiService) InputOrUpdateNilai(
 			if existing.NilaiRemedial != nil && !overrideActive {
 				return fmt.Errorf("remedial maksimal hanya 1 kali per komponen: %w", domain.ErrBadRequest)
 			}
-
-			expectedVer := existing.Version
-			if input.Version != nil {
-				expectedVer = *input.Version
+			if input.Version == nil {
+				return fmt.Errorf("version wajib disertakan untuk input remedial: %w", domain.ErrConflict)
 			}
+
+			expectedVer := *input.Version
 			nilaiLama = existing.NilaiRemedial
 			if nilaiLama == nil {
 				nilaiLama = existing.NilaiAwal
@@ -283,6 +283,9 @@ func (s *NilaiService) LockNilai(ctx context.Context, krsBlokID uuid.UUID, versi
 		krs, err := txRepo.GetKrsBlokForUpdate(ctx, krsBlokID)
 		if err != nil {
 			return err
+		}
+		if krs.Version != version {
+			return fmt.Errorf("konflik optimistic locking saat mengunci nilai blok: %w", domain.ErrConflict)
 		}
 		if krs.IsLocked {
 			locked = krs

@@ -2,6 +2,7 @@ package handler
 
 import (
 	"fmt"
+	"log"
 	"net/http"
 	"strings"
 
@@ -68,7 +69,9 @@ func (h *TranskripHandler) Export(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "text/csv; charset=utf-8")
 		w.Header().Set("Content-Disposition", fmt.Sprintf(`attachment; filename="transkrip_%s.csv"`, safeNIM))
 		w.WriteHeader(http.StatusOK)
-		_, _ = w.Write(data)
+		if _, writeErr := w.Write(data); writeErr != nil {
+			log.Printf("transkripHandler.Export write csv error: %v", writeErr)
+		}
 		return
 	}
 
@@ -80,7 +83,9 @@ func (h *TranskripHandler) Export(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "application/pdf")
 	w.Header().Set("Content-Disposition", fmt.Sprintf(`attachment; filename="transkrip_%s.pdf"`, safeNIM))
 	w.WriteHeader(http.StatusOK)
-	_, _ = w.Write(data)
+	if _, writeErr := w.Write(data); writeErr != nil {
+		log.Printf("transkripHandler.Export write pdf error: %v", writeErr)
+	}
 }
 
 func resolveTranskripTarget(r *http.Request) (uuid.UUID, error) {

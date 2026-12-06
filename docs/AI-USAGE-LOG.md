@@ -1,144 +1,89 @@
-# AI Usage Log (`siakad_kedokteran`)
+# AI Usage Log — SIAKAD Program Studi Kedokteran (`siakad_kedokteran`)
 
-Dokumen ini mencatat penggunaan asisten AI dalam perancangan, implementasi, dan verifikasi proyek SIAKAD Program Studi Kedokteran.
-
----
-
-## Entri #1 — Perancangan Arsitektur Modular Agent Skills & Instruksi Proyek
-
-- **Tanggal:** 2026-12-05
-- **Fase:** Inisialisasi Arsitektur & Standar Pengembangan
-- **Konteks / Prompt:**
-  Membuat sistem modular Agent Skills di `.agent/skills/` berdasarkan `SPEC.md` dan skema DBML `siakad_kedokteran`, memperbarui `AGENTS.md` sebagai rujukan otomatis lintas sesi, serta menyiapkan `docs/AI-USAGE-LOG.md`.
-- **Artefak yang Dihasilkan:**
-  1. `.agent/skills/medical-domain-rules/SKILL.md` — Aturan bisnis KRS Blok, komponen & remedial (cap 70), kelulusan wajib OSCE >= 70, `audit_log_nilai` transaksional, IPS/IPK, dan rotasi koas (Level 4A).
-  2. `.agent/skills/go-clean-backend/SKILL.md` — Standar layer `handler -> service -> repository`, `context.Context`, error wrapping, transaksi `defer tx.Rollback()`, dan optimistic locking (`version`).
-  3. `.agent/skills/postgres-schema-guard/SKILL.md` — Keselarasan skema DBML, `CHECK` constraints (format NIM, rentang `0..100`, `blok_id <> prasyarat_blok_id`), parameterized query `$1..$n`, dan SHA-256 hash pada `refresh_tokens`.
-  4. `.agent/skills/react-ts-pragmatic-ui/SKILL.md` — TypeScript strict tanpa `any`, TanStack Query, explicit `loading`/`error`/`empty` states, validasi cell nilai `0–100`, dan UI akademik kontras tinggi.
-  5. `.agent/skills/qa-security-verifier/SKILL.md` — Penegakan RBAC & kepemilikan data backend serta daftar wajib table-driven unit test di Go.
-  6. `AGENTS.md` — Panduan root repository yang mengikat seluruh sesi ke 5 skill di atas dan `SPEC.md`.
-- **Verifikasi & Refleksi:**
-  - Seluruh aturan pada 5 skill telah diverifikasi konsistensinya terhadap `SPEC.md` dan DBML `siakad_kedokteran` (termasuk pola regex NIM `^[A-Z][0-9]{2}\.[0-9]{4}\.[0-9]{5}$`, batas SKS 24, batas remedial 70, dan aturan OSCE >= 70).
-  - Pemisahan skill berdasarkan domain dan layer menjaga konteks AI tetap fokus dan mencegah pelanggaran aturan bisnis maupun kebocoran SQL/logika antar layer saat implementasi kode dimulai.
+Dokumen ini mencatat penggunaan asisten AI selama perancangan, implementasi, pengujian, dan audit proyek **SIAKAD Program Studi Kedokteran** (arsip log naratif per fase tersimpan di [AI-USAGE-LOG-OLD.md](./AI-USAGE-LOG-OLD.md)).
 
 ---
 
-## Entri #2 — Fase 1: Requirement Analysis (`SPEC.md`, `DESIGN.md`, & DBML)
+## 6.1 Ringkasan Penggunaan AI
 
-- **Tanggal:** 2026-12-05
-- **Fase:** Requirement Analysis (Pra-Implementasi)
-- **Konteks / Prompt:**
-  Melakukan analisis kebutuhan teknis menyeluruh atas `SPEC.md`, `DESIGN.md`, dan skema DBML `siakad_kedokteran` tanpa menulis kode implementasi, serta mendokumentasikan hasilnya di `docs/REQUIREMENT-ANALYSIS.md`.
-- **Artefak yang Dihasilkan:**
-  - `docs/REQUIREMENT-ANALYSIS.md` — Berisi pemetaan 18 tabel & 5 enum (Level 1 s.d. Level 4A), matriks aturan bisnis kritis (penegakan DB vs Service), serta 6 poin ambiguitas & asumsi resmi untuk dicantumkan di `README.md`.
-- **Verifikasi & Refleksi:**
-  - Seluruh 18 tabel DBML terverifikasi selaras dengan kebutuhan Level 1–3 dan Level 4A.
-  - Ditemukan dua catatan sinkronisasi minor (regex NIM `^A12\.\d{4}\.\d{5}$` pada `SPEC.md` vs pola umum pada skill, serta belum adanya seksi halaman khusus Level 4A di `DESIGN.md`) yang sudah didokumentasikan agar konsisten saat implementasi.
+- **Tool & Model:** Google **Antigravity** (model **Gemini**).
+- **Pendekatan Kerja:** *Spec-driven* dan *modular skills* — seluruh generasi kode merujuk pada [SPEC.md](../SPEC.md) (SSOT), [DESIGN.md](../DESIGN.md) (pedoman visual UDINUS), [AGENTS.md](../AGENTS.md), serta 5 skill modular di `.agent/skills/`.
+- **Estimasi Komposisi Kode & Pekerjaan:**
+  - **~85% Implementasi Kode, Test, & Scaffolding oleh AI:** penulisan kode `/backend` (Go Clean Architecture) dan `/frontend` (React + TypeScript), migrasi SQL & seed, konfigurasi Docker, unit & integration test (`*_test.go`), serta draf dokumentasi teknis (`ARSITEKTUR.md`, `ERD.md`, `API.md`, `README.md`, `MANUAL-TESTING.md`).
+  - **~15% Perancangan, Review, & Koreksi Manual:** penyusunan dan pengecekan spesifikasi awal (`SPEC.md` + DBML, `DESIGN.md`) sesuai dengan brief, penentuan aturan kerja & disiplin Git (`AGENTS.md`), konfigurasi `.env` lokal (`POSTGRES_PORT=5433`), verifikasi Docker/database/API live, pelaksanaan *Manual Smoke Testing* UI, serta pengarahan perbaikan bug dan pembaruan catatan log.
+- **Strategi Pengujian (Automated + Manual Smoke Test):**
+  - **Automated Testing:** mencakup 29 unit test Go (`go test -v ./...`), 1 integration test PostgreSQL E2E dengan *race detector* (`go test -v -race ./...`), serta type-check & build TypeScript strict (`tsc -b && vite build`).
+  - **Manual Testing (Smoke Test):** dilakukan langsung di browser melalui 23 skenario (`MT-01`–`MT-23`) pada [MANUAL-TESTING.md](./MANUAL-TESTING.md) **untuk melengkapi automated test** — memverifikasi alur UI end-to-end, *route guard* browser, validasi form, tampilan matriks rotasi koas, serta hasil unduhan file **CSV & PDF** karena frontend belum memiliki automated UI/E2E runner terpisah.
 
----
+### Cara Penggunaan AI Secara Lengkap
+1. **Penetapan Konteks & Aturan Permanen (*Guardrails*):** Sebelum menulis kode fitur, `SPEC.md` (aturan bisnis & DBML 18 tabel) dan `DESIGN.md` ditetapkan sebagai rujukan utama, lalu dikunci dengan `AGENTS.md` dan 5 skill modular di `.agent/skills/` (`medical-domain-rules`, `go-clean-backend`, `postgres-schema-guard`, `react-ts-pragmatic-ui`, `qa-security-verifier`) agar setiap sesi AI mengikuti arsitektur dan brief yang telah diberikan.
+2. **Analisis Kebutuhan & Fondasi Sebelum Fitur:** AI terlebih dulu diminta menyusun analisis ambiguitas & aturan bisnis di [REQUIREMENT-ANALYSIS.md](./REQUIREMENT-ANALYSIS.md), dilanjutkan dengan scaffolding monorepo, migrasi SQL `up`/`down`, `docker-compose.yml`, serta dokumentasi arsitektur & ERD.
+3. **Implementasi Inkremental per Level (`Level 1` $\rightarrow$ `Level 2` $\rightarrow$ `Level 3` $\rightarrow$ `Level 4A`):** Setiap level dikerjakan di branch terpisah dengan urutan backend (`domain` $\rightarrow$ `repository` $\rightarrow$ `service` $\rightarrow$ `handler`), lalu frontend React + TanStack Query, diikuti pengecekan compile/build dan uji HTTP live sebelum melangkah ke level berikutnya:
+   - **Level 1 (Fondasi & Master Data):** CRUD `Mahasiswa` (validasi NIM, search/filter/pagination), `Dosen`, `TahunAkademik`, serta `Blok` + `blok_komponen` (total bobot `100%`, `OSCE >= 70`) + `blok_prasyarat` (pencegahan siklus DFS) beserta UI `DashboardPage`, `MahasiswaPage`, `BlokPage`, `DosenPage`.
+   - **Level 2 (Autentikasi, RBAC, & KRS Blok):** Login/Refresh/Logout JWT + rotasi hash SHA-256 (`refresh_tokens`), password `bcrypt`, middleware RBAC 3 role & kepemilikan data backend, penugasan `blok_dosen`, serta registrasi KRS Blok transaksional (`aktif`, prasyarat `LULUS`, batas `24` SKS, ulang hanya `TIDAK_LULUS`) beserta UI `LoginPage`, `ProtectedRoute`, `KrsBlokPage`, `BlokDosenPage`.
+   - **Level 3 (Penilaian, Remedial, Audit Log, & Transkrip):** Input nilai komponen dengan *optimistic locking* (`version`), kelulusan wajib `OSCE >= 70`, remedial maks 1x (`nilai_efektif = min(nilai_remedial, 70)`), kunci nilai & `ADMIN_OVERRIDE` wajib `alasan` + `audit_log_nilai`, serta transkrip IPS/IPK berbobot SKS dan ekspor **CSV & PDF** (`PenilaianPage`, `TranskripPage`).
+   - **Level 4 Jalur A (Penjadwalan Rotasi Koas):** CRUD `RumahSakit`, `DepartemenKlinik`, `PeriodeRotasi`, dan `KapasitasRotasi`, serta generator otomatis transaksional berbasis **Backtracking CSP (MRV + LCV + Forward Checking)** dengan rollback penuh `422` jika *infeasible* (`KoasPage`).
+4. **Pengujian Otomatis, Audit Keamanan/Concurrency, & Smoke Test Manual:** AI diarahkan menyusun 29 unit test + integration test PostgreSQL dengan `-race` (Fase 4), mengaudit seluruh kode terhadap checklist IDOR, raw SQL, optimistic locking `version`, transaksi `defer tx.Rollback()`, dan 3-state UX (Fase 5), serta menyusun dokumentasi akhir (`README.md`, `API.md`, `MANUAL-TESTING.md`, `AI-USAGE-LOG.md`) untuk diverifikasi ulang oleh developer.
 
-## Entri #3 — Fase 2: System Design & Fondasi Monorepo
-
-- **Tanggal:** 2026-12-05
-- **Fase:** System Design & Project Scaffolding (`feat/phase-2-system-design`)
-- **Konteks / Prompt:**
-  Merancang dan membangun fondasi monorepo `/backend` (Go Clean Architecture), `/frontend` (React + TS + Vite + TanStack Query), migrasi SQL versioned & seed data PostgreSQL, `docker-compose.yml` + `.env.example`, serta dokumentasi `docs/ARSITEKTUR.md`, `docs/ERD.md`, dan `docs/API.md`.
-- **Artefak yang Dihasilkan:**
-  - `backend/migrations/000001_init_schema.{up,down}.sql` — 18 tabel, 5 enum, foreign keys, unique indexes, dan `CHECK` constraints (`nim`, rentang `0..100`, `OSCE >= 70`, `blok_id <> prasyarat_blok_id`).
-  - `backend/seed/001_seed_data.sql` — Data dummy Prodi Kedokteran (akun demo, mahasiswa, dosen, tahun akademik, blok berjenjang + prasyarat + komponen, master RS, departemen klinik, periode rotasi, kapasitas).
-  - `backend/` — Struktur `cmd/api`, `internal/{config,domain,repository,service,handler,middleware}`, dan `Dockerfile`.
-  - `frontend/` — Struktur `src/{api,components,features,hooks,routes,types}`, `StateViews.tsx` (loading/error/empty), tema UDINUS (`index.css`), dan `Dockerfile`.
-  - `docker-compose.yml` & `.env.example` — Orkestrasi `db`, `db-init` (migrasi + seed idempoten), `backend`, dan `frontend`.
-  - `docs/ARSITEKTUR.md`, `docs/ERD.md`, `docs/API.md`.
-- **Verifikasi & Refleksi:**
-  - `docker compose config` valid; build frontend (`tsc -b && vite build`) dan stack Docker diverifikasi sebelum merge ke `main`.
+### Pengaruh Penggunaan AI Terhadap Hasil Proyek
+- **Dampak Positif — Cakupan Fitur & Kecepatan Eksekusi:** Dengan alur *spec-driven* dan *modular skills*, proyek dapat menuntaskan seluruh cakupan inti (**Level 1–3**) ditambah **Level 4 Jalur A** (Backtracking CSP MRV+LCV untuk penjadwalan rotasi koas), ekspor transkrip CSV & PDF, serta dokumentasi teknis lengkap secara terstruktur.
+- **Dampak Positif — Konsistensi Arsitektur, Keamanan, & UI:** Karena 5 `.agent/skills/` terus dirujuk ulang, struktur Go tetap seragam (`handler` $\rightarrow$ `service` $\rightarrow$ `repository` dengan `context.Context`, parameterized query `$1..$n`, transaksi DB, dan otorisasi RBAC/ownership di backend), sementara seluruh halaman React mematuhi `DESIGN.md` dan merender `loading`, `error`, serta `empty state`.
+- **Risiko & Batasan yang Terbukti Nyata:** AI tidak menghasilkan kode bebas cacat dalam satu kali jalan — kesalahan kritis seperti hash bcrypt contoh pada seed, celah fallback `version == nil`, syntax closure Go, dan bug urutan `t.Cleanup` tetap muncul. Oleh karena itu, **kualitas hasil akhir sangat bergantung pada disiplin verifikasi** (`go test -v -race`, integration test DB nyata, `tsc -b`, checklist audit Fase 5, dan *Manual Smoke Testing* di browser).
 
 ---
 
-## Entri #4 — Fase 3A: Implementasi Level 1 (Master Data & Kurikulum Blok)
+## 6.2 Tabel Log Proses
 
-- **Tanggal:** 2026-12-05
-- **Fase:** Implementasi Level 1 (`feat/level-1-master-data`)
-- **Konteks / Prompt:**
-  Mengimplementasikan CRUD REST API Level 1 (`Mahasiswa`, `Dosen`, `TahunAkademik`, `Blok` + `blok_komponen` + `blok_prasyarat`), validasi NIM, total bobot 100% dalam transaksi, deteksi siklus prasyarat, pagination/filter/search, serta antarmuka React + TypeScript + TanStack Query.
-- **Artefak yang Dihasilkan:**
-  - `backend/migrations/000002_align_nim_check.{up,down}.sql` — Menyelaraskan `CHECK` constraint NIM PostgreSQL dengan regex `^[A-Z][0-9]{2}\.[0-9]{4}\.[0-9]{5}$`.
-  - `backend/internal/domain/level1.go`, `repository/{mahasiswa,dosen,tahun_akademik,blok}_repo.go`, `service/{mahasiswa,dosen,tahun_akademik,blok}_service.go`, `handler/{mahasiswa,dosen,tahun_akademik,blok}_handler.go`, `pagination.go`.
-  - `frontend/src/components/{Layout,StateViews}.tsx`, `frontend/src/api/level1.ts`, `frontend/src/hooks/useLevel1.ts`, `frontend/src/features/{dashboard/DashboardPage,mahasiswa/MahasiswaPage,blok/BlokPage,dosen/DosenPage}.tsx`.
-- **Verifikasi & Koreksi:**
-  - `npm run build` (`tsc -b && vite build`) lulus tanpa error.
-  - `docker compose up --build -d` berhasil membangun image Go & React serta menjalankan migrasi `000002`.
-  - Verifikasi HTTP API: `GET` list/pagination/filter, `POST/PUT/DELETE` Mahasiswa, Dosen, Tahun Akademik, Blok (`200/201`), penolakan format NIM salah (`400`), duplikasi unique (`409`), bobot != 100% (`400`), OSCE min < 70 (`400`), siklus prasyarat (`400`), dan `GET` resource terhapus (`404`) seluruhnya lolos.
+> *Keterangan kolom **Verifikasi**: setiap baris memberi label eksplisit **`Automated`** (dijalankan otomatis via CLI `go test`, `go build`, `npm run build`, `docker compose config`) dan **`Manual`** (review dokumen, pengecekan Docker/DB, tembak API live, serta **Manual Smoke Testing UI** di browser mengikuti [MANUAL-TESTING.md](./MANUAL-TESTING.md) sebagai pelengkap automated test).*
 
----
-
-## Entri #5 — Fase 3B: Implementasi Level 2 (Auth, RBAC, & KRS Blok)
-
-- **Tanggal:** 2026-12-05
-- **Fase:** Implementasi Level 2 (`feat/level-2-auth-krs`)
-- **Konteks / Prompt:**
-  Mengimplementasikan autentikasi JWT + rotasi refresh token (SHA-256), bcrypt password verification, middleware RBAC + kepemilikan data backend, transaksi registrasi KRS Blok (aktif, prasyarat `LULUS`, batas 24 SKS, pengambilan ulang `TIDAK_LULUS`), unit test Go, serta UI Login, Route Guard, dan KRS Blok.
-- **Artefak yang Dihasilkan:**
-  - `backend/seed/001_seed_data.sql` — Memperbarui hash bcrypt akun demo agar terverifikasi cocok dengan `Password123!`.
-  - `backend/internal/domain/level2.go`, `middleware/auth.go`, `repository/{auth,blok_dosen,krs}_repo.go`, `service/{auth,blok_dosen,krs}_service.go`, `handler/{auth,blok_dosen,krs}_handler.go`, `cmd/api/main.go`.
-  - `backend/internal/service/{auth_service_test.go,krs_service_test.go}`, `backend/internal/handler/rbac_test.go` — 16 subtest table-driven Go.
-  - `frontend/src/api/{auth,authStorage,client,level2}.ts`, `context/AuthContext.tsx`, `routes/ProtectedRoute.tsx`, `features/auth/LoginPage.tsx`, `features/krs/KrsBlokPage.tsx`, `features/blok/BlokDosenPage.tsx`, pembaruan `Layout.tsx` & `DashboardPage.tsx`.
-- **Verifikasi & Koreksi:**
-  - `go test -v ./...` via Docker: seluruh 16 subtest (`TestRoleAndOwnershipEnforcement`, `TestAuthService_LoginRefreshLogout`, `TestKrsService_Register`) lulus.
-  - `npm run build` (`tsc -b && vite build`): lulus tanpa error (`2.41s`).
-  - Verifikasi live Docker Compose (`docker compose up --build -d`): seluruh 17 pengecekan endpoint Auth/RBAC/KRS (`401`, `200`, rotasi & reuse token, `403` kepemilikan data, `400` prasyarat/duplikat KRS, `201` registrasi KRS, `200` logout) lolos.
+| Tugas | Prompt / Instruksi | Hasil AI | Verifikasi | Koreksi |
+| :--- | :--- | :--- | :--- | :--- |
+| **1. Inisialisasi Skills, Aturan Workspace, & Analisis Kebutuhan (Fase 1)** | Membuat 5 skill modular di `.agent/skills/`, `AGENTS.md`, serta analisis entitas DBML, aturan bisnis kritis, dan ambiguitas dari `SPEC.md` & `DESIGN.md`. | 5 file `SKILL.md`, `AGENTS.md`, `docs/REQUIREMENT-ANALYSIS.md`, serta penambahan skema DBML & checklist progres ke `SPEC.md`. | **Manual (review dokumen):** Membaca ulang dan mencocokan skill, requirment analysis, ambiguitas yang terindentifikasi dengan brief yang telah diberikan. |  menambahkan aturan disiplin Git workflow untuk melakukan push dan commit setiap level di eksekusi. |
+| **2. Fondasi Monorepo, Migrasi PostgreSQL, & Docker (Fase 2)** | Menyusun struktur `/backend` (Go Clean Architecture), `/frontend` (React + TS + Vite), SQL migrasi `up`/`down` + `seed`, `docker-compose.yml`, `ARSITEKTUR.md`, & `ERD.md`. | Terbentuk struktur lengkap `/backend`, `/frontend`, `000001_init_schema.{up,down}.sql`, `001_seed_data.sql`, `docker-compose.yml`, `.env.example`, dan docs. | **Automated (validasi compose):** `docker compose config -q`. **Manual (Docker & DB):** mereset, membangun ulang, dan menjalankan stack (`docker compose down -v`, `docker compose up --build -d`, `docker compose ps`) lalu cek `19` tabel di `siakad_db` & `/api/v1/health`. | membuat .env dengan POSTGRES_PORT=5433 karena port 5432 host terpakai |
+| **3. Master Data & Kurikulum Blok (Level 1)** | Mengimplementasikan CRUD `Mahasiswa`, `Dosen`, `TahunAkademik`, dan `Blok` (total bobot 100%, anti-siklus prasyarat), pagination/filter/search, serta UI React dengan 3 state. | Backend `domain/level1.go`, `repository`, `service`, `handler` + UI `DashboardPage`, `MahasiswaPage`, `BlokPage`, `DosenPage`, dan `StateViews`. | **Automated (unit test & build):** `go test -v ./internal/service -run TestBlokService` & `npm run build`. **Manual (uji UI):** menguji CRUD pada dokumen `docs/MANUAL-TESTING.md`. | Menambahkan  agar constraint database mengizinkan pola `^[A-Z][0-9]{2}\.[0-9]{4}\.[0-9]{5}$` sesuai validasi NIM. |
+| **4. Auth, RBAC, & KRS Blok Transaksional (Level 2)** | Mengimplementasikan `login`/`refresh`/`logout` (bcrypt + SHA-256 `refresh_tokens`), RBAC kepemilikan data, KRS Blok transaksional (aktif, prasyarat `LULUS`, ulang `TIDAK_LULUS`, maks 24 SKS), serta UI Login & KRS. | `auth_{repo,service,handler}`, `blok_dosen`, `krs_{repo,service,handler}`, `middleware/auth.go`, 16 subtest Go, serta `LoginPage`, `ProtectedRoute`, `KrsBlokPage`, `BlokDosenPage`. | **Automated (unit test):** `go test -v ./...` (16 subtest lulus). **Manual (uji API live):** 17 skenario live HTTP endpoint (`401`, rotasi/reuse token, `403` kepemilikan data, `400` prasyarat, `201` KRS; alur utamanya kemudian dipatenkan di `api_integration_test.go`). | Menghasilkan hash bcrypt real `$2a$10$...` untuk `"Password123!"` via Docker Go dan memperbarui `001_seed_data.sql` (`ON CONFLICT DO UPDATE`) agar seluruh akun demo bisa langsung login. |
+| **5. Penilaian Multi-Komponen, Remedial, Audit Log, & Transkrip (Level 3)** | Mengimplementasikan input nilai komponen + optimistic locking (`version`), kelulusan wajib `OSCE >= 70`, remedial cap `70`, lock/override + `audit_log_nilai`, serta transkrip IPS/IPK + ekspor CSV/PDF. | `nilai_{repo,service,handler}`, `transkrip_{repo,service,handler}`, `export_transkrip.go`, `nilai_transkrip_test.go`, serta `PenilaianPage.tsx` dan `TranskripPage.tsx`. | **Automated (unit test & build):** `go test -v ./...` dan `npm run build` lulus. **Manual :** pada dokumen docs/MANUAL-TESTING.md. | Memastikan endpoint remedial mendukung `PUT /nilai/:id` maupun `POST /nilai/:id/remedial`, serta menyesuaikan query transkrip agar IPK hanya menghitung `attempt_ke` tertinggi per blok. |
+| **6. Penjadwalan Rotasi Koas CSP (Level 4 Jalur A)** | Mengimplementasikan CRUD RS, departemen klinik, periode, kuota, generator jadwal otomatis transaksional (Backtracking CSP + MRV + LCV), UI matriks koas, serta dokumentasi algoritma di `ARSITEKTUR.md`. | `koas_{repo,service,handler}`, `SolveKoasSchedule`, `koas_service_test.go`, `KoasPage.tsx`, dan Bab 6 `docs/ARSITEKTUR.md`. | **Automated (unit test & build):** `go test -v ./...` (4 skenario CSP) dan `npm run build` lulus. **Manual :** pada dokumen docs/MANUAL-TESTING.md | Memperbaiki syntax error deklarasi closure rekursif `var backtrack func(...)` di `koas_service.go` agar terkompilasi bersih pada Go 1.23. |
+| **7. Pengujian Otomatis `-race` & Integration Test DB (Fase 4)** | Menyusun minimal 12 unit test logika bisnis di service Go serta integration test ke PostgreSQL (`auth`, pagination, transaksi KRS/penilaian), lalu menjalankan `go test -v -race ./...` dan `npm run build`. | `internal/app/router.go`, `blok_service_test.go`, perluasan `krs_service_test.go` & `nilai_transkrip_test.go`, dan `api_integration_test.go`. | **Automated (unit + integration test `-race` & build):** `go test -v -race ./...` via Docker (`CGO_ENABLED=1` + `siakad_db`) lulus 100% (`handler`, `integration`, `service`); `npm run build` lulus (`4.47s`). **Manual:** tidak ada . | Menambahkan skenario eksplisit prasyarat belum diambil vs `TIDAK_LULUS` dan akses dosen non-pengampu (`403`), serta menguji ulang tepat `82.50` dengan `OSCE = 68`. |
+| **8. Security Audit, Concurrency Review, & Delivery Docs (Fase 5–6)** | Mengaudit IDOR, raw SQL, secrets, *optimistic locking* (`version`), transaksi `defer tx.Rollback()`, `_ = err` Go, 3-state UX React, lalu melengkapi `README.md`, `API.md`, dan `AI-USAGE-LOG.md`. | Perbaikan strict `version` di `nilai_service.go`, logging error di `transkrip_handler.go` & `db.go`, cleanup test, perbaikan UX `TranskripPage`/`DashboardPage`/`PenilaianPage`, `README.md`, & `API.md`. | **Automated (unit test & build):** `go test -v ./...`, `go build ./...`, dan `npm run build` lulus. **Manual (simulasi bersih & UI):** `docker compose down -v && docker compose up --build -d` serta uji alur utama end-to-end sesuai `docs/MANUAL-TESTING.md`. | Menutup celah `input.Version == nil` pada pembaruan `nilai_komponen`, memperbaiki urutan `defer db.Close()` sebelum `t.Cleanup` di integration test |
 
 ---
 
-## Entri #6 — Fase 3C: Implementasi Level 3 (Penilaian Multi-Komponen, Remedial, Audit Log, & Transkrip)
+## 6.3 Refleksi
 
-- **Tanggal:** 2026-12-05
-- **Fase:** Implementasi Level 3 (`feat/level-3-penilaian-transkrip`)
-- **Konteks / Prompt:**
-  Mengimplementasikan sistem penilaian multi-komponen (`MCQ`, `PBL`, `Skills_Lab`, `OSCE`), optimistic locking (`version`), aturan kelulusan wajib (`nilai_akhir >= 60` dan `OSCE >= 70`), remedial maksimal 1x (cap `70.00`), penguncian nilai & `ADMIN_OVERRIDE` + `audit_log_nilai` transaksional, transkrip IPS/IPK berbobot SKS, ekspor CSV/PDF, serta UI matriks penilaian dosen dan transkrip mahasiswa.
-- **Artefak yang Dihasilkan:**
-  - `backend/internal/domain/level3.go`, `repository/{nilai,transkrip}_repo.go`, `service/{nilai,transkrip}_service.go`, `handler/{nilai,transkrip}_handler.go`, `utils/export_transkrip.go` (CSV & `go-pdf/fpdf`), `service/nilai_transkrip_test.go`, `cmd/api/main.go`.
-  - `frontend/src/api/level3.ts`, `hooks/useLevel3.ts`, `features/penilaian/PenilaianPage.tsx`, `features/transkrip/TranskripPage.tsx`, pembaruan `Layout.tsx`, `AppRoutes.tsx`, dan `domain.ts`.
-- **Verifikasi & Koreksi:**
-  - `go test ./...` & `go build`: seluruh test (`TestNilaiService_MedicalGradingRules`, `TestCalculateTranskrip_WeightedIPKAndRetakeReplacement`, serta test Level 2) lulus.
-  - `npm run build` (`tsc -b && vite build`): lulus tanpa error (`2.51s`).
-  - Live Docker Compose (`docker compose up --build -d`): terverifikasi rata-rata `83.75` dengan `OSCE=65` berstatus `TIDAK_LULUS`; remedial OSCE `85` terpotong `70.00` menjadi `85.00` (`A`, `LULUS`); remedial ke-2 ditolak (`400`); `lock` menolak dosen (`403`); override tanpa alasan (`400`), stale version (`409`), override valid (`200`) tercatat di `audit_log_nilai`; transkrip (`200`, `403` kepemilikan), ekspor CSV (`text/csv`) dan PDF (`%PDF`, 1842 bytes) seluruhnya lolos.
+### Kesalahan AI yang Ditemukan dan Diperbaiki
 
----
+> *Catatan transparansi: Keempat kesalahan berikut terdeteksi melalui uji runtime, compiler, `-race` integration test, serta sesi audit Fase 5 yang dijalankan AI sesuai checklist/arahan developer, lalu langsung diperbaiki kembali bersama AI.*
 
-## Entri #7 — Fase 3D: Implementasi Level 4 Jalur A (Penjadwalan Rotasi Koas)
+1. **Hash Bcrypt Seed Tidak Sesuai Password Demo (Terdeteksi saat uji runtime login Docker):** Pada fase awal pembuatan `001_seed_data.sql`, AI menuliskan hash contoh bcrypt (`$2a$10$N9qo8u...`) yang bukan merupakan hash untuk `"Password123!"`, sehingga login akun demo gagal saat dites. Diperbaiki dengan meng-generate hash real menggunakan `golang.org/x/crypto/bcrypt` melalui container Go dan memperbarui seed (`ON CONFLICT (email) DO UPDATE`).
+2. **Fallback `version` Mengabaikan Optimistic Locking Saat Field Kosong (Terdeteksi saat AI menjalankan checklist audit Fase 5):** Pada implementasi awal `nilai_service.go`, apabila payload update tidak mengirim `version` (`input.Version == nil`), service memakai `existing.Version` sebagai fallback sehingga tidak menolak request tanpa versi. Diperbaiki dengan mewajibkan `version` pada pembaruan/remedial (`409 Conflict` bila `nil` atau tidak cocok) dan menambahkan unit test khusus.
+3. **Bug Lifecycle `defer db.Close()` vs `t.Cleanup` pada Integration Test (Terdeteksi saat re-run `go test -v -race ./...`):** Di `api_integration_test.go`, `defer db.Close()` menutup koneksi PostgreSQL sebelum fungsi `t.Cleanup(...)` menghapus baris mahasiswa uji, menyebabkan run kedua gagal `409 Conflict`. Diperbaiki dengan memindahkan penutupan koneksi ke `t.Cleanup` paling awal (LIFO) sehingga cleanup SQL berjalan lebih dulu.
+4. **Deklarasi Closure Rekursif & TypeScript Env (Terdeteksi oleh compiler Go dan `tsc -b`):** AI sempat menulis syntax closure Go `var backtrack func(...) { ... }` yang gagal kompilasi dan melewatkan `vite-env.d.ts` sehingga `import.meta.env` gagal type-check di `tsc -b`. Keduanya langsung diperbaiki berdasarkan error compiler.
 
-- **Tanggal:** 2026-12-05
-- **Fase:** Implementasi Level 4A (`feat/level-4a-rotasi-koas`)
-- **Konteks / Prompt:**
-  Mengimplementasikan CRUD master `RumahSakit`, `DepartemenKlinik`, `PeriodeRotasi`, dan `KapasitasRotasi`, generator jadwal rotasi otomatis `POST /koas/jadwal/generate` & `POST /rotasi-koas/generate` berbasis Backtracking CSP (MRV + LCV + forward checking), UI manajemen kuota & matriks jadwal koas, serta dokumentasi algoritma di `docs/ARSITEKTUR.md`.
-- **Artefak yang Dihasilkan:**
-  - `backend/internal/domain/level4a.go`, `repository/koas_repo.go`, `service/koas_service.go`, `handler/koas_handler.go`, `service/koas_service_test.go`, `cmd/api/main.go`.
-  - `frontend/src/api/level4a.ts`, `hooks/useLevel4a.ts`, `features/koas/KoasPage.tsx`, pembaruan `Layout.tsx`, `AppRoutes.tsx`, dan `domain.ts`.
-  - `docs/ARSITEKTUR.md` — Menambahkan Bab 6 (*Algoritma Penjadwalan Rotasi Koas*, model CSP, heuristik MRV+LCV, kompleksitas waktu & ruang, serta perilaku rollback `422`).
-- **Verifikasi & Koreksi:**
-  - Memperbaiki deklarasi closure rekursif `backtrack` di `koas_service.go` agar terkompilasi bersih pada Go 1.23.
-  - `go test ./...` & `go build`: seluruh test (`TestSolveKoasSchedule` untuk kasus feasible 4 mahasiswa, defisit kuota `422`, periode kurang `422`, dan periode overlap `422`) lulus.
-  - `npm run build` (`tsc -b && vite build`): lulus tanpa error (`2.39s`).
-  - Live Docker Compose (`docker compose up --build -d`): CRUD master RS (`201/200`), generate angkatan 2022 (`201`, 3 mahasiswa $\rightarrow$ 12 penempatan rotasi), skenario infeasible (`422`) terbukti melakukan rollback penuh tanpa merusak 12 jadwal yang ada, serta RBAC mahasiswa self-only (`200` / `403`) lolos.
+### Bagian yang Sengaja Tidak Diserahkan Sepenuhnya ke AI & Alasannya
+- **Spesifikasi Utama (`SPEC.md`, Skema DBML) & Pedoman Visual (`DESIGN.md`):** Disusun dan dikoreksi langsung oleh developer sebelum implementasi agar aturan domain Kedokteran, batasan scope Level 1–4A, dan identitas visual UDINUS ditentukan oleh pemilik proyek, bukan asumsi AI.
+- **Kontrol Git (`commit`, `merge`, `push`) & Aturan Kerja (`AGENTS.md`):** Dilarang dieksekusi otomatis oleh AI agar setiap diff ditinjau lebih dulu dan riwayat commit tetap terkontrol sepenuhnya oleh developer.
+- **Konfigurasi Environment Lokal & Kredensial (`.env`):** Pengaturan port lokal (`POSTGRES_PORT=5433`) dan variabel sensitif dikelola langsung di mesin host tanpa di-hardcode atau di-commit oleh AI.
+- **Verifikasi Akhir, Cek Docker/DB, & *Manual Smoke Testing* UI:** Pengujian ulang stack bersih (`docker compose down -v && docker compose up --build`), pengecekan tabel DB, serta validasi tampilan browser dan unduhan CSV/PDF (`MANUAL-TESTING.md`) tetap dikontrol langsung oleh developer agar tidak bergantung pada klaim sepihak AI.
+- *(Catatan logika kritis yang digenerate AI)*: Untuk kode sensitif (`nilai_service.go` aturan OSCE/remedial, `krs_repo.go` `SELECT ... FOR UPDATE`, `middleware/auth.go` RBAC, dan `koas_service.go` CSP), developer mewajibkan audit khusus Fase 5 serta verifikasi `go test -race` dan integration test DB nyata.
+
+### Pelajaran: Perubahan Cara Memakai AI di Proyek Berikutnya
+1. **Validasi Runtime & Seed Data Sejak Awal Tiap Fitur (Bukan di Akhir):** Jangan pernah mempercayai contoh hash atau data dummy dari AI sebelum diuji langsung terhadap endpoint login dan database nyata.
+2. **Wajibkan Audit Checklist + `-race` Integration Test Setelah Setiap Level:** Banyak bug halus (seperti fallback `version == nil`, syntax closure, dan urutan `t.Cleanup`) hanya terungkap ketika AI dipaksa melewati compiler strict, race detector, dan checklist keamanan eksplisit.
+3. **Kunci Aturan Kerja Lewat Modular Skills (`AGENTS.md` + `.agent/skills/`) & Pembagian Peran yang Jelas:** Memisahkan aturan domain, arsitektur, dan UI ke file modular menjaga konsistensi lintas sesi, sementara tetap membatasi operasi sensitif (Git & verifikasi manual UI) di tangan developer.
 
 ---
 
-## Entri #8 — Fase 4: Testing & Verification (`-race` Unit & Integration Suite + Frontend Build)
+## 6.4 Bukti Pendukung
 
-- **Tanggal:** 2026-12-05
-- **Fase:** Testing & Verification (`test/phase-4-verification`)
-- **Konteks / Prompt:**
-  Menyusun pengujian otomatis menyeluruh untuk seluruh aturan bisnis Level 1–4A di layer service Go (minimal 12 skenario), integration test ke PostgreSQL (`auth`, pagination/filter mahasiswa, transaksi KRS & penilaian), lalu mengeksekusi `go test -v -race ./...` dan `npm run build`.
-- **Artefak yang Dihasilkan:**
-  - `backend/internal/app/router.go` — Ekstraksi konstruksi router produksi agar dapat dipakai ulang oleh integration test dan `cmd/api/main.go`.
-  - `backend/internal/service/{krs_service_test.go,nilai_transkrip_test.go,blok_service_test.go}` — Melengkapi seluruh skenario KRS (syarat terpenuhi, prasyarat belum diambil, prasyarat `TIDAK_LULUS`, SKS > 24, blok sudah `LULUS`/`BELUM_DINILAI`, ambil ulang `TIDAK_LULUS`, status `cuti`/`lulus`/`dropout`), akses dosen non-pengampu (`403`), rata-rata `82.50` dengan `OSCE = 68` (`TIDAK_LULUS`), remedial cap `70.00`, tolak remedial ke-2, lock & `ADMIN_OVERRIDE` + `audit_log_nilai`, serta IPS/IPK berbobot SKS.
-  - `backend/internal/integration/api_integration_test.go` — Integration test end-to-end terhadap database PostgreSQL (`TEST_DATABASE_URL`) untuk Auth, rotasi/reuse refresh token, pagination/filter mahasiswa, transaksi KRS, penilaian, remedial, audit log, dan transkrip.
-- **Verifikasi:**
-  - `go test -v -race ./...` (via Docker `golang:1.23-alpine` + `CGO_ENABLED=1` terhubung ke `siakad_db`): seluruh suite di `internal/handler`, `internal/integration`, dan `internal/service` (**29 test/subtest**) lulus tanpa race condition.
-  - `npm run build` (`tsc -b && vite build`) di `/frontend`: lulus tanpa error (`4.47s`).
+Bukti nyata proses pengerjaan, pengujian, dan audit yang tersimpan di repository ini:
 
-
-
-
-
+1. **Riwayat Commit Git & Arsip Log Naratif per Fase:**
+   - Riwayat commit dan merge bertahap per level/fase dapat diperiksa lewat `git log --oneline` (antara lain `06202ae` Level 2, `4435f5e` Level 3, `adec908` Level 4A, `e4a3782` Fase 4 testing suite).
+   - Catatan detail progres fase awal tersimpan di arsip [AI-USAGE-LOG-OLD.md](./AI-USAGE-LOG-OLD.md).
+2. **Kode Automated Test & Verifikasi Build:**
+   - **29 Unit Test Go** di [rbac_test.go](../backend/internal/handler/rbac_test.go), [auth_service_test.go](../backend/internal/service/auth_service_test.go), [blok_service_test.go](../backend/internal/service/blok_service_test.go), [krs_service_test.go](../backend/internal/service/krs_service_test.go), [nilai_transkrip_test.go](../backend/internal/service/nilai_transkrip_test.go), dan [koas_service_test.go](../backend/internal/service/koas_service_test.go) (dijalankan via `cd backend ; go test -v ./...`).
+   - **Integration Test PostgreSQL E2E + Race Detector** di [api_integration_test.go](../backend/internal/integration/api_integration_test.go) (`go test -v -race ./...` dengan `TEST_DATABASE_URL`).
+   - **Type-Check & Production Bundle Check Frontend** via `cd frontend ; npm run build` (`tsc -b && vite build`).
+3. **Panduan & Checklist Pengujian Manual UI:**
+   - Daftar **23 skenario smoke test end-to-end (`MT-01`–`MT-23`)** tersedia di [MANUAL-TESTING.md](./MANUAL-TESTING.md) sebagai bukti verifikasi alur UI, *route guard* browser, dan unduhan CSV/PDF yang melengkapi automated test.

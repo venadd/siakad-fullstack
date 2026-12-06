@@ -58,7 +58,9 @@ func TestIntegration_AuthPaginationKrsGradingTransactions(t *testing.T) {
 	if err != nil {
 		t.Fatalf("connect test db: %v", err)
 	}
-	defer db.Close()
+	t.Cleanup(func() {
+		_ = db.Close()
+	})
 
 	cfg := &config.Config{
 		JWTSecret:       "integration-test-secret-minimum-32-chars",
@@ -126,11 +128,21 @@ func TestIntegration_AuthPaginationKrsGradingTransactions(t *testing.T) {
 	testMhsID := createdMhs.Data.ID
 
 	t.Cleanup(func() {
-		_, _ = db.Exec(`DELETE FROM audit_log_nilai WHERE nilai_komponen_id IN (SELECT nk.id FROM nilai_komponen nk JOIN krs_blok k ON k.id = nk.krs_blok_id WHERE k.mahasiswa_id = $1)`, testMhsID)
-		_, _ = db.Exec(`DELETE FROM nilai_komponen WHERE krs_blok_id IN (SELECT id FROM krs_blok WHERE mahasiswa_id = $1)`, testMhsID)
-		_, _ = db.Exec(`DELETE FROM krs_blok WHERE mahasiswa_id = $1`, testMhsID)
-		_, _ = db.Exec(`DELETE FROM mahasiswa WHERE id = $1`, testMhsID)
-		_, _ = db.Exec(`DELETE FROM refresh_tokens WHERE user_id = $1`, adminLogin.Data.User.ID)
+		if _, err := db.Exec(`DELETE FROM audit_log_nilai WHERE nilai_komponen_id IN (SELECT nk.id FROM nilai_komponen nk JOIN krs_blok k ON k.id = nk.krs_blok_id WHERE k.mahasiswa_id = $1)`, testMhsID); err != nil {
+			t.Errorf("cleanup audit_log_nilai: %v", err)
+		}
+		if _, err := db.Exec(`DELETE FROM nilai_komponen WHERE krs_blok_id IN (SELECT id FROM krs_blok WHERE mahasiswa_id = $1)`, testMhsID); err != nil {
+			t.Errorf("cleanup nilai_komponen: %v", err)
+		}
+		if _, err := db.Exec(`DELETE FROM krs_blok WHERE mahasiswa_id = $1`, testMhsID); err != nil {
+			t.Errorf("cleanup krs_blok: %v", err)
+		}
+		if _, err := db.Exec(`DELETE FROM mahasiswa WHERE id = $1`, testMhsID); err != nil {
+			t.Errorf("cleanup mahasiswa: %v", err)
+		}
+		if _, err := db.Exec(`DELETE FROM refresh_tokens WHERE user_id = $1`, adminLogin.Data.User.ID); err != nil {
+			t.Errorf("cleanup refresh_tokens: %v", err)
+		}
 	})
 
 	// 3. Transactional KRS Blok & Prerequisite Check

@@ -45,5 +45,3 @@ Seluruh kebutuhan fungsional Level 1 s.d. Level 4 Jalur A telah terakomodasi ole
 5. **Kelayakan Mahasiswa Koas & Algoritma Penjadwalan (Level 4A)**
    - *Ambiguitas:* Kriteria mahasiswa koas dan metode penjadwalan otomatis.
    - *Asumsi Resmi:* Target penjadwalan adalah mahasiswa berstatus `aktif` pada `angkatan` yang dipilih di payload. Penjadwalan menggunakan **Backtracking CSP dengan heuristik MRV & LCV**; jika kombinasi kuota/periode tidak mencukupi, transaksi di-rollback total (`422`).
-6. **Sinkronisasi Regex NIM & Cakupan `DESIGN.md` untuk Level 4A**
-   - *Catatan Konsistensi:* `SPEC.md` mendefinisikan NIM `^A12\.\d{4}\.\d{5}$` (diselaraskan pada validasi backend & constraint DB). Sementara itu, `DESIGN.md` belum merinci halaman Rotasi Koas secara spesifik, sehingga UI Level 4A akan mengikuti standar umum `DESIGN.md` (warna UDINUS `#234B87`/`#F2C65C`, card, tabel, badge status, dan 3 state eksplisit).

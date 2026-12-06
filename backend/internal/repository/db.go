@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"fmt"
+	"log"
 	"time"
 
 	_ "github.com/jackc/pgx/v5/stdlib"
@@ -24,7 +25,9 @@ func NewPostgresDB(ctx context.Context, dsn string) (*sql.DB, error) {
 	defer cancel()
 
 	if err := db.PingContext(pingCtx); err != nil {
-		_ = db.Close()
+		if closeErr := db.Close(); closeErr != nil {
+			log.Printf("repository.NewPostgresDB close error: %v", closeErr)
+		}
 		return nil, fmt.Errorf("repository.NewPostgresDB ping: %w", err)
 	}
 

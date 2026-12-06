@@ -29,9 +29,10 @@ Seluruh sesi pengerjaan di repository ini wajib merujuk pada [SPEC.md](./SPEC.md
 - Setiap kali selesai mengerjakan sebuah modul atau memperbaiki bug, wajib mencatat **ringkasan prompt, output, hasil verifikasi, dan koreksi manual** ke dalam [docs/AI-USAGE-LOG.md](./docs/AI-USAGE-LOG.md).
 
 ### 6. Disiplin Git Workflow
-- **Dilarang mengerjakan fitur langsung di branch `main`.** Selalu buat branch baru per fitur atau level sebelum mulai coding (contoh: `feat/db-migrations`, `feat/level-1-master-data`, `feat/level-2-auth-krs`, `feat/level-3-penilaian-transkrip`, `feat/level-4a-rotasi-koas`).
-- Buat commit kecil yang bermakna per unit perubahan dengan pesan deskriptif (format *Conventional Commits*, mis. `feat(krs): ...`, `fix(nilai): ...`, `test(koas): ...`), bukan satu commit besar di akhir.
-- Merge ke `main` (dengan `--no-ff` agar riwayat branch terlihat) hanya setelah fitur selesai dan teruji.
+- **Dilarang otomatis melakukan `git commit`, `git merge`, atau `git push` ke GitHub untuk setiap phase atau perubahan.** Operasi commit, merge, maupun push hanya boleh dijalankan setelah mendapat izin atau perintah eksplisit dari pengguna.
+- **Dilarang mengerjakan fitur langsung di branch `main`.** Saat diminta mulai fitur/level baru, buat branch baru per fitur atau level terlebih dahulu (contoh: `feat/db-migrations`, `feat/level-1-master-data`, `feat/level-2-auth-krs`, `feat/level-3-penilaian-transkrip`, `feat/level-4a-rotasi-koas`).
+- Saat diminta melakukan commit oleh pengguna, buat commit kecil yang bermakna per unit perubahan dengan pesan deskriptif (format *Conventional Commits*, mis. `feat(krs): ...`, `fix(nilai): ...`, `test(koas): ...`), bukan satu commit besar di akhir.
+- Merge ke `main` (dengan `--no-ff` agar riwayat branch terlihat) dan `git push` hanya dilakukan ketika fitur selesai, teruji, dan disetujui/diminta oleh pengguna.
 
 ---
 

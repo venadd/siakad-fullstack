@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Award, Download, FileText } from 'lucide-react';
 import { transkripApi } from '../../api/level3';
 import { Layout } from '../../components/Layout';
+import { MahasiswaSelector } from '../../components/MahasiswaSelector';
 import { EmptyState, ErrorState, LoadingState, StatusBadge } from '../../components/StateViews';
 import { useAuth } from '../../context/AuthContext';
 import { useMahasiswaList } from '../../hooks/useLevel1';
@@ -18,14 +19,20 @@ export function TranskripPage() {
   const { user } = useAuth();
   const isAdmin = user?.role === 'admin_akademik';
 
+  const [mhsSearch, setMhsSearch] = useState('');
   const [selectedMhsId, setSelectedMhsId] = useState('');
   const [exportErr, setExportErr] = useState<string | null>(null);
   const [exporting, setExporting] = useState<'csv' | 'pdf' | null>(null);
 
-  const mhsListQuery = useMahasiswaList({ page: 1, limit: 50 });
+  const mhsListQuery = useMahasiswaList({
+    page: 1,
+    limit: 25,
+    search: mhsSearch.trim() || undefined,
+  });
+  const mhsItems = mhsListQuery.data?.items ?? [];
   const targetMhsId = isAdmin
-    ? selectedMhsId || mhsListQuery.data?.items[0]?.id
-    : user?.mahasiswa_id ?? undefined;
+    ? (mhsItems.some((m) => m.id === selectedMhsId) ? selectedMhsId : mhsItems[0]?.id)
+    : (user?.mahasiswa_id ?? undefined);
 
   const transkripQuery = useTranskrip(targetMhsId);
   const data = transkripQuery.data;
@@ -54,21 +61,15 @@ export function TranskripPage() {
           style={{ display: 'flex', flexWrap: 'wrap', gap: '12px', alignItems: 'center', justifyContent: 'space-between' }}
         >
           {isAdmin ? (
-            <div style={{ minWidth: '260px' }}>
-              <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, marginBottom: '4px' }}>
-                Pilih Mahasiswa
-              </label>
-              <select
-                className="select"
-                value={targetMhsId ?? ''}
-                onChange={(e) => setSelectedMhsId(e.target.value)}
-              >
-                {(mhsListQuery.data?.items ?? []).map((m) => (
-                  <option key={m.id} value={m.id}>
-                    {m.nim} — {m.nama}
-                  </option>
-                ))}
-              </select>
+            <div style={{ flex: '1 1 420px' }}>
+              <MahasiswaSelector
+                search={mhsSearch}
+                onSearchChange={setMhsSearch}
+                items={mhsItems}
+                selectedId={targetMhsId}
+                onSelect={setSelectedMhsId}
+                isLoading={mhsListQuery.isLoading}
+              />
             </div>
           ) : (
             <div style={{ fontSize: '14px', fontWeight: 600 }}>

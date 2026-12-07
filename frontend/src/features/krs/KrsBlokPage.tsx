@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import { AlertCircle, CheckCircle2, Lock, PlusCircle, RotateCcw } from 'lucide-react';
 import { Layout } from '../../components/Layout';
+import { MahasiswaSelector } from '../../components/MahasiswaSelector';
+import { SearchInput } from '../../components/SearchInput';
 import { EmptyState, ErrorState, LoadingState, StatusBadge } from '../../components/StateViews';
 import { useAuth } from '../../context/AuthContext';
 import { useMahasiswaList } from '../../hooks/useLevel1';
@@ -17,14 +19,21 @@ export function KrsBlokPage() {
   const { user } = useAuth();
   const isAdmin = user?.role === 'admin_akademik';
 
+  const [mhsSearch, setMhsSearch] = useState<string>('');
   const [selectedMhsId, setSelectedMhsId] = useState<string>('');
+  const [blokSearch, setBlokSearch] = useState<string>('');
   const [semesterAmbil, setSemesterAmbil] = useState<number>(1);
   const [actionMsg, setActionMsg] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
 
-  const mhsListQuery = useMahasiswaList({ page: 1, limit: 50 });
+  const mhsListQuery = useMahasiswaList({
+    page: 1,
+    limit: 25,
+    search: mhsSearch.trim() || undefined,
+  });
+  const mhsItems = mhsListQuery.data?.items ?? [];
   const targetMhsId = isAdmin
-    ? selectedMhsId || mhsListQuery.data?.items[0]?.id
-    : user?.mahasiswa_id ?? undefined;
+    ? (mhsItems.some((m) => m.id === selectedMhsId) ? selectedMhsId : mhsItems[0]?.id)
+    : (user?.mahasiswa_id ?? undefined);
 
   const overviewQuery = useKrsOverview(
     {
@@ -70,25 +79,17 @@ export function KrsBlokPage() {
           className="card"
           style={{ display: 'flex', flexWrap: 'wrap', gap: '16px', alignItems: 'center', justifyContent: 'space-between' }}
         >
-          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '12px', alignItems: 'center' }}>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '12px', alignItems: 'flex-end', flex: '1 1 420px' }}>
             {isAdmin && (
-              <div>
-                <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, marginBottom: '4px' }}>
-                  Pilih Mahasiswa
-                </label>
-                <select
-                  className="select"
-                  style={{ minWidth: '240px' }}
-                  value={targetMhsId ?? ''}
-                  onChange={(e) => setSelectedMhsId(e.target.value)}
-                >
-                  {(mhsListQuery.data?.items ?? []).map((m) => (
-                    <option key={m.id} value={m.id}>
-                      {m.nim} — {m.nama} ({m.status})
-                    </option>
-                  ))}
-                </select>
-              </div>
+              <MahasiswaSelector
+                search={mhsSearch}
+                onSearchChange={setMhsSearch}
+                items={mhsItems}
+                selectedId={targetMhsId}
+                onSelect={setSelectedMhsId}
+                isLoading={mhsListQuery.isLoading}
+                showStatus
+              />
             )}
 
             <div>
@@ -198,15 +199,56 @@ export function KrsBlokPage() {
             </div>
 
             <div>
-              <h2 style={{ margin: '0 0 12px', fontSize: '17px', fontWeight: 700 }}>
-                Daftar Blok Tersedia
-              </h2>
-              {overview.blok_tersedia.length === 0 ? (
-                <EmptyState
-                  title="Belum Ada Blok Kurikulum"
-                  description="Admin akademik belum menambahkan master blok kurikulum."
-                />
-              ) : (
+              <div
+                style={{
+                  display: 'flex',
+                  flexWrap: 'wrap',
+                  justifyContent: 'space-between',
+                  alignItems: 'center',
+                  gap: '12px',
+                  marginBottom: '12px',
+                }}
+              >
+                <h2 style={{ margin: 0, fontSize: '17px', fontWeight: 700 }}>
+                  Daftar Blok Tersedia
+                </h2>
+                {overview.blok_tersedia.length > 0 && (
+                  <SearchInput
+                    value={blokSearch}
+                    onChange={setBlokSearch}
+                    placeholder="Cari kode atau nama blok..."
+                    minWidth="220px"
+                    maxWidth="280px"
+                  />
+                )}
+              </div>
+              {(() => {
+                const q = blokSearch.trim().toLowerCase();
+                const filteredBlok = q
+                  ? overview.blok_tersedia.filter(
+                      (b) =>
+                        b.kode.toLowerCase().includes(q) ||
+                        b.nama.toLowerCase().includes(q)
+                    )
+                  : overview.blok_tersedia;
+
+                if (overview.blok_tersedia.length === 0) {
+                  return (
+                    <EmptyState
+                      title="Belum Ada Blok Kurikulum"
+                      description="Admin akademik belum menambahkan master blok kurikulum."
+                    />
+                  );
+                }
+                if (filteredBlok.length === 0) {
+                  return (
+                    <EmptyState
+                      title="Blok Tidak Ditemukan"
+                      description="Tidak ada blok yang cocok dengan kata kunci pencarian Anda."
+                    />
+                  );
+                }
+                return (
                 <div className="table-wrapper">
                   <table className="data-table">
                     <thead>
@@ -219,7 +261,7 @@ export function KrsBlokPage() {
                       </tr>
                     </thead>
                     <tbody>
-                      {overview.blok_tersedia.map((b) => (
+                      {filteredBlok.map((b) => (
                         <tr key={b.id}>
                           <td>
                             <div style={{ fontWeight: 700, color: 'var(--color-primary)' }}>{b.kode}</div>
@@ -309,7 +351,8 @@ export function KrsBlokPage() {
                     </tbody>
                   </table>
                 </div>
-              )}
+                );
+              })()}
             </div>
 
             <div>

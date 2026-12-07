@@ -41,7 +41,13 @@ body {
 }
 
 .sidebar {
+  position: fixed;
+  top: 0;
+  left: 0;
+  bottom: 0;
   width: 260px;
+  height: 100vh;
+  z-index: 40;
   flex-shrink: 0;
   background-color: var(--color-primary);
   color: #ffffff;
@@ -56,6 +62,8 @@ body {
   gap: 6px;
   margin-top: 24px;
   flex: 1;
+  min-height: 0;
+  overflow-y: auto;
 }
 
 .nav-link {
@@ -85,6 +93,7 @@ body {
 .main-area {
   flex: 1;
   min-width: 0;
+  margin-left: 260px;
   display: flex;
   flex-direction: column;
 }
@@ -258,16 +267,16 @@ body {
 
 @media (max-width: 900px) {
   .sidebar {
-    position: fixed;
     left: -260px;
-    top: 0;
-    bottom: 0;
-    z-index: 40;
     transition: left 0.2s ease;
   }
 
   .sidebar.open {
     left: 0;
+  }
+
+  .main-area {
+    margin-left: 0;
   }
 
   .mobile-menu-btn {

@@ -2,6 +2,8 @@
 
 Dokumen ini melengkapi **automated test** backend (`go test`) dan build check frontend (`tsc -b && vite build`) dengan skenario verifikasi antarmuka web (`http://localhost:5173`) yang dijalankan secara manual menggunakan data seed bawaan.
 
+> **Cakupan & Batasan Uji Manual:** Checklist `MT-01`–`MT-23` bersifat *functional smoke test* pada browser desktop menggunakan data seed bawaan (data yang ditambah/diubah selama uji akan tetap tersimpan di database Docker sampai di-reset via `docker compose down -v`). Pengujian ini **tidak menjamin sistem bebas dari bug sepenuhnya**.
+
 ---
 
 ## 1. Persiapan Lingkungan Uji

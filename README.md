@@ -26,7 +26,7 @@ Sistem Informasi Akademik Program Studi Kedokteran berbasis **Go (Clean Architec
 
 ---
 
-## 2. Cara Menjalankan Automated Tests
+## 2. Pengujian (Automated Tests & Manual Testing)
 
 ### A. Unit Test Go (`handler` & `service`)
 ```powershell
@@ -61,7 +61,14 @@ Seluruh skenario berikut berjalan secara otomatis melalui perintah *automated te
 - **Automated Integration Test PostgreSQL (1 skenario E2E):** uji HTTP router + DB nyata untuk alur login/refresh rotation, pagination/search, KRS prasyarat, input nilai + remedial, audit log, dan transkrip ([api_integration_test.go](./backend/internal/integration/api_integration_test.go)).
 - **Automated Frontend Build & Type-Check:** verifikasi tipe TypeScript strict dan bundling produksi (`tsc -b && vite build`).
 
-### E. Batasan Pengujian & Pernyataan Transparansi
+### E. Manual Testing (Smoke Test End-to-End UI)
+Untuk melengkapi *automated test* di atas — khususnya memverifikasi alur interaksi browser, *route guard*, pencarian/filter lintas-role, *scroll* layout, tampilan matriks koas, serta unduhan file **CSV & PDF** — pengujian manual juga dijalankan di `http://localhost:5173` (setelah `docker compose up --build`) mengikuti **23 skenario (`MT-01`–`MT-23`)** di [docs/MANUAL-TESTING.md](./docs/MANUAL-TESTING.md):
+- **Autentikasi & RBAC (`MT-01`–`MT-04`):** validasi gagal login, menu sidebar sesuai role, *route guard* browser, dan logout.
+- **Master Data & KRS Blok (`MT-05`–`MT-12`):** pencarian/filter, validasi NIM/bobot `100%`/siklus prasyarat, prasyarat `BLK-2.1`, dan penolakan mahasiswa `cuti`.
+- **Penilaian, Audit Log, & Transkrip (`MT-13`–`MT-20`):** batas dosen pengampu, `OSCE < 70` $\rightarrow$ `Tidak Lulus`, remedial cap `70.00`, kunci nilai, `Admin Override`, audit log, serta unduhan **Ekspor CSV** dan **Ekspor PDF**.
+- **Rotasi Koas (`MT-21`–`MT-23`):** generate jadwal angkatan `2022`, uji skenario *infeasible* (`422` + rollback penuh), dan tampilan jadwal akun mahasiswa koas.
+
+### F. Batasan Pengujian & Pernyataan Transparansi
 - **Batasan Cakupan Saat Ini:**
   - Unit test Go (`29` case) berjalan menggunakan *mock/fake repository* (tanpa koneksi DB/jaringan nyata), sedangkan integration test PostgreSQL hanya aktif bila `TEST_DATABASE_URL` diisi (otomatis `SKIP` jika dijalankan tanpa DB uji).
   - Frontend baru diverifikasi melalui *type-check* & bundling (`tsc -b && vite build`) tanpa *automated UI/E2E runner* (Vitest/Playwright); perilaku browser, scroll layout, dan file unduhan CSV/PDF diverifikasi manual melalui [docs/MANUAL-TESTING.md](./docs/MANUAL-TESTING.md).

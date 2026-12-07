@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { UserPlus } from 'lucide-react';
 import { Layout } from '../../components/Layout';
+import { SearchInput } from '../../components/SearchInput';
 import { EmptyState, ErrorState, LoadingState } from '../../components/StateViews';
 import { useAuth } from '../../context/AuthContext';
 import {
@@ -23,6 +24,8 @@ export function BlokDosenPage() {
   const [blokId, setBlokId] = useState('');
   const [dosenId, setDosenId] = useState('');
   const [taId, setTaId] = useState('');
+  const [search, setSearch] = useState('');
+  const [taFilter, setTaFilter] = useState('');
   const [feedback, setFeedback] = useState<string | null>(null);
 
   const selectedBlokId = blokId || bloksQuery.data?.items[0]?.id || '';
@@ -118,32 +121,86 @@ export function BlokDosenPage() {
             description="Belum ada penugasan dosen pada blok kurikulum."
           />
         )}
-        {!assignmentsQuery.isLoading && !assignmentsQuery.isError && (assignmentsQuery.data?.length ?? 0) > 0 && (
-          <div className="table-wrapper">
-            <table className="data-table">
-              <thead>
-                <tr>
-                  <th>Tahun Akademik</th>
-                  <th>Kode & Nama Blok</th>
-                  <th>SKS / Sem</th>
-                  <th>Dosen Pengampu</th>
-                </tr>
-              </thead>
-              <tbody>
-                {assignmentsQuery.data?.map((a) => (
-                  <tr key={`${a.blok_id}-${a.dosen_id}-${a.tahun_akademik_id}`}>
-                    <td className="tabular-nums" style={{ fontWeight: 600 }}>{a.tahun_akademik_kode}</td>
-                    <td>
-                      <strong style={{ color: 'var(--color-primary)' }}>{a.blok_kode}</strong> — {a.blok_nama}
-                    </td>
-                    <td className="tabular-nums">{a.sks} SKS · Sem {a.semester}</td>
-                    <td>{a.dosen_nama}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
+        {!assignmentsQuery.isLoading && !assignmentsQuery.isError && (assignmentsQuery.data?.length ?? 0) > 0 && (() => {
+          const allAssignments = assignmentsQuery.data ?? [];
+          const q = search.trim().toLowerCase();
+          const filtered = allAssignments.filter((a) => {
+            if (taFilter && a.tahun_akademik_id !== taFilter) return false;
+            if (!q) return true;
+            return (
+              a.dosen_nama.toLowerCase().includes(q) ||
+              a.blok_kode.toLowerCase().includes(q) ||
+              a.blok_nama.toLowerCase().includes(q) ||
+              a.tahun_akademik_kode.toLowerCase().includes(q)
+            );
+          });
+
+          return (
+            <>
+              <div
+                className="card"
+                style={{ display: 'flex', flexWrap: 'wrap', gap: '12px', alignItems: 'center', justifyContent: 'space-between' }}
+              >
+                <div style={{ display: 'flex', flexWrap: 'wrap', gap: '10px', flex: '1 1 340px' }}>
+                  <SearchInput
+                    value={search}
+                    onChange={setSearch}
+                    placeholder="Cari nama dosen, kode blok, atau nama blok..."
+                  />
+                  <select
+                    className="select"
+                    style={{ width: '200px' }}
+                    aria-label="Filter tahun akademik"
+                    value={taFilter}
+                    onChange={(e) => setTaFilter(e.target.value)}
+                  >
+                    <option value="">Semua Tahun Akademik</option>
+                    {(taQuery.data?.items ?? []).map((ta) => (
+                      <option key={ta.id} value={ta.id}>
+                        {ta.kode} {ta.is_aktif ? '(Aktif)' : ''}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <span className="tabular-nums" style={{ fontSize: '13px', color: 'var(--color-text-secondary)' }}>
+                  Menampilkan {filtered.length} dari {allAssignments.length} penugasan
+                </span>
+              </div>
+
+              {filtered.length === 0 ? (
+                <EmptyState
+                  title="Penugasan Tidak Ditemukan"
+                  description="Tidak ada penugasan blok dosen yang cocok dengan kata kunci atau tahun akademik terpilih."
+                />
+              ) : (
+                <div className="table-wrapper">
+                  <table className="data-table">
+                    <thead>
+                      <tr>
+                        <th>Tahun Akademik</th>
+                        <th>Kode & Nama Blok</th>
+                        <th>SKS / Sem</th>
+                        <th>Dosen Pengampu</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {filtered.map((a) => (
+                        <tr key={`${a.blok_id}-${a.dosen_id}-${a.tahun_akademik_id}`}>
+                          <td className="tabular-nums" style={{ fontWeight: 600 }}>{a.tahun_akademik_kode}</td>
+                          <td>
+                            <strong style={{ color: 'var(--color-primary)' }}>{a.blok_kode}</strong> — {a.blok_nama}
+                          </td>
+                          <td className="tabular-nums">{a.sks} SKS · Sem {a.semester}</td>
+                          <td>{a.dosen_nama}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </>
+          );
+        })()}
       </div>
     </Layout>
   );

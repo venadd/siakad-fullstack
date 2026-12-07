@@ -10,6 +10,7 @@ import {
   X,
 } from 'lucide-react';
 import { Layout } from '../../components/Layout';
+import { SearchInput } from '../../components/SearchInput';
 import { EmptyState, ErrorState, LoadingState } from '../../components/StateViews';
 import { useAuth } from '../../context/AuthContext';
 import { useBlokList, useTahunAkademikList } from '../../hooks/useLevel1';
@@ -42,6 +43,8 @@ export function PenilaianPage() {
 
   const [selectedBlokId, setSelectedBlokId] = useState('');
   const [selectedTaId, setSelectedTaId] = useState('');
+  const [pesertaSearch, setPesertaSearch] = useState('');
+  const [statusFilter, setStatusFilter] = useState<'' | StatusKelulusan>('');
 
   // Draft values keyed by `${krsBlokID}:${blokKomponenID}`
   const [cellDrafts, setCellDrafts] = useState<Record<string, string>>({});
@@ -230,6 +233,15 @@ export function PenilaianPage() {
 
   const components = pesertaQuery.data?.blok.komponen ?? [];
   const peserta = pesertaQuery.data?.peserta ?? [];
+  const qPeserta = pesertaSearch.trim().toLowerCase();
+  const filteredPeserta = peserta.filter((row) => {
+    if (statusFilter && row.status !== statusFilter) return false;
+    if (!qPeserta) return true;
+    return (
+      row.nim.toLowerCase().includes(qPeserta) ||
+      row.nama.toLowerCase().includes(qPeserta)
+    );
+  });
 
   return (
     <Layout
@@ -328,26 +340,61 @@ export function PenilaianPage() {
         )}
 
         {activeBlokId && !pesertaQuery.isLoading && !pesertaQuery.isError && peserta.length > 0 && (
-          <div className="table-wrapper">
-            <table className="data-table">
-              <thead>
-                <tr>
-                  <th>Mahasiswa</th>
-                  {components.map((c) => (
-                    <th key={c.id}>
-                      <div>{c.nama_komponen}</div>
-                      <div style={{ fontSize: '11px', fontWeight: 500, textTransform: 'none' }}>
-                        Bobot {c.bobot}% · Min {c.nilai_minimal_lulus}
-                      </div>
-                    </th>
-                  ))}
-                  <th>Nilai Akhir</th>
-                  <th>Status</th>
-                  <th style={{ textAlign: 'right' }}>Kunci & Log</th>
-                </tr>
-              </thead>
-              <tbody>
-                {peserta.map((row) => {
+          <>
+            <div
+              className="card"
+              style={{ display: 'flex', flexWrap: 'wrap', gap: '12px', alignItems: 'center', justifyContent: 'space-between' }}
+            >
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: '10px', flex: '1 1 340px' }}>
+                <SearchInput
+                  value={pesertaSearch}
+                  onChange={setPesertaSearch}
+                  placeholder="Cari NIM atau nama peserta..."
+                />
+                <select
+                  className="select"
+                  style={{ width: '180px' }}
+                  aria-label="Filter status kelulusan"
+                  value={statusFilter}
+                  onChange={(e) => setStatusFilter(e.target.value as '' | StatusKelulusan)}
+                >
+                  <option value="">Semua Status</option>
+                  <option value="BELUM_DINILAI">Belum Dinilai</option>
+                  <option value="LULUS">Lulus</option>
+                  <option value="TIDAK_LULUS">Tidak Lulus</option>
+                </select>
+              </div>
+              <span className="tabular-nums" style={{ fontSize: '13px', color: 'var(--color-text-secondary)' }}>
+                Menampilkan {filteredPeserta.length} dari {peserta.length} peserta
+              </span>
+            </div>
+
+            {filteredPeserta.length === 0 ? (
+              <EmptyState
+                title="Peserta Tidak Ditemukan"
+                description="Tidak ada mahasiswa peserta blok yang cocok dengan pencarian atau filter status."
+              />
+            ) : (
+              <div className="table-wrapper">
+                <table className="data-table">
+                  <thead>
+                    <tr>
+                      <th>Mahasiswa</th>
+                      {components.map((c) => (
+                        <th key={c.id}>
+                          <div>{c.nama_komponen}</div>
+                          <div style={{ fontSize: '11px', fontWeight: 500, textTransform: 'none' }}>
+                            Bobot {c.bobot}% · Min {c.nilai_minimal_lulus}
+                          </div>
+                        </th>
+                      ))}
+                      <th>Nilai Akhir</th>
+                      <th>Status</th>
+                      <th style={{ textAlign: 'right' }}>Kunci & Log</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {filteredPeserta.map((row) => {
                   const statusCfg = STATUS_BADGE[row.status];
                   return (
                     <tr key={row.krs_blok_id}>
@@ -530,9 +577,11 @@ export function PenilaianPage() {
                     </tr>
                   );
                 })}
-              </tbody>
-            </table>
-          </div>
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </>
         )}
       </div>
 

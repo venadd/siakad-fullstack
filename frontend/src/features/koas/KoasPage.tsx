@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { CalendarClock, Hospital, Play, Plus, Settings2 } from 'lucide-react';
 import { Layout } from '../../components/Layout';
+import { SearchInput } from '../../components/SearchInput';
 import { EmptyState, ErrorState, LoadingState } from '../../components/StateViews';
 import { useAuth } from '../../context/AuthContext';
 import {
@@ -16,11 +17,14 @@ import {
 export function KoasPage() {
   const { user } = useAuth();
   const isAdmin = user?.role === 'admin_akademik';
+  const isMahasiswa = user?.role === 'mahasiswa';
 
   const [tab, setTab] = useState<'jadwal' | 'kuota'>('jadwal');
-  const [angkatanFilter, setAngkatanFilter] = useState<string>('2022');
+  const [angkatanFilter, setAngkatanFilter] = useState<string>(isMahasiswa ? '' : '2022');
   const [rsFilter, setRsFilter] = useState('');
   const [periodeFilter, setPeriodeFilter] = useState('');
+  const [studentSearch, setStudentSearch] = useState('');
+  const [deptFilter, setDeptFilter] = useState('');
 
   // Generator state
   const [genAngkatan, setGenAngkatan] = useState<number>(2022);
@@ -42,7 +46,7 @@ export function KoasPage() {
   const masterQuery = useKoasMaster();
   const parsedAngkatan = angkatanFilter.trim() ? Number(angkatanFilter) : undefined;
   const jadwalQuery = useKoasJadwal({
-    angkatan: Number.isFinite(parsedAngkatan) ? parsedAngkatan : undefined,
+    angkatan: !isMahasiswa && Number.isFinite(parsedAngkatan) ? parsedAngkatan : undefined,
     rumah_sakit_id: rsFilter || undefined,
     periode_id: periodeFilter || undefined,
   });
@@ -123,6 +127,16 @@ export function KoasPage() {
     entry.byPeriode[row.periode_id] = row;
   }
   const studentRows = Array.from(studentsMap.entries());
+  const qStudent = studentSearch.trim().toLowerCase();
+  const filteredStudentRows = studentRows.filter(([, s]) => {
+    if (qStudent && !s.nim.toLowerCase().includes(qStudent) && !s.nama.toLowerCase().includes(qStudent)) {
+      return false;
+    }
+    if (deptFilter && !Object.values(s.byPeriode).some((slot) => slot.departemen_id === deptFilter)) {
+      return false;
+    }
+    return true;
+  });
 
   return (
     <Layout
@@ -232,23 +246,46 @@ export function KoasPage() {
             )}
 
             <div className="card" style={{ display: 'flex', flexWrap: 'wrap', gap: '12px', alignItems: 'flex-end' }}>
-              <div>
-                <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, marginBottom: '4px' }}>Filter Angkatan</label>
-                <input
-                  type="number"
-                  className="input tabular-nums"
-                  style={{ width: '130px' }}
-                  placeholder="Semua"
-                  value={angkatanFilter}
-                  onChange={(e) => setAngkatanFilter(e.target.value)}
-                />
-              </div>
+              {!isMahasiswa && (
+                <>
+                  <div style={{ flex: '1 1 220px', maxWidth: '280px' }}>
+                    <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, marginBottom: '4px' }}>Cari Mahasiswa Koas</label>
+                    <SearchInput
+                      value={studentSearch}
+                      onChange={setStudentSearch}
+                      placeholder="Cari NIM atau nama koas..."
+                      minWidth="180px"
+                      maxWidth="280px"
+                    />
+                  </div>
+                  <div>
+                    <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, marginBottom: '4px' }}>Filter Angkatan</label>
+                    <input
+                      type="number"
+                      className="input tabular-nums"
+                      style={{ width: '130px' }}
+                      placeholder="Semua"
+                      value={angkatanFilter}
+                      onChange={(e) => setAngkatanFilter(e.target.value)}
+                    />
+                  </div>
+                </>
+              )}
               <div>
                 <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, marginBottom: '4px' }}>Filter Rumah Sakit</label>
                 <select className="select" style={{ minWidth: '200px' }} value={rsFilter} onChange={(e) => setRsFilter(e.target.value)}>
                   <option value="">Semua Rumah Sakit</option>
                   {(master?.rumah_sakit ?? []).map((rs) => (
                     <option key={rs.id} value={rs.id}>{rs.kode} — {rs.nama}</option>
+                  ))}
+                </select>
+              </div>
+              <div>
+                <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, marginBottom: '4px' }}>Filter Departemen</label>
+                <select className="select" style={{ minWidth: '180px' }} value={deptFilter} onChange={(e) => setDeptFilter(e.target.value)}>
+                  <option value="">Semua Departemen</option>
+                  {(master?.departemen ?? []).map((d) => (
+                    <option key={d.id} value={d.id}>{d.kode} — {d.nama}</option>
                   ))}
                 </select>
               </div>
@@ -272,13 +309,17 @@ export function KoasPage() {
                 }}
               />
             )}
-            {!jadwalQuery.isLoading && !jadwalQuery.isError && studentRows.length === 0 && (
+            {!jadwalQuery.isLoading && !jadwalQuery.isError && filteredStudentRows.length === 0 && (
               <EmptyState
-                title="Belum Ada Jadwal Rotasi Koas"
-                description="Jalankan generator jadwal rotasi koas di atas atau sesuaikan filter pencarian."
+                title={studentRows.length === 0 ? 'Belum Ada Jadwal Rotasi Koas' : 'Mahasiswa Koas Tidak Ditemukan'}
+                description={
+                  studentRows.length === 0
+                    ? 'Jalankan generator jadwal rotasi koas di atas atau sesuaikan filter pencarian.'
+                    : 'Tidak ada jadwal mahasiswa koas yang cocok dengan pencarian atau filter departemen.'
+                }
               />
             )}
-            {!jadwalQuery.isLoading && !jadwalQuery.isError && studentRows.length > 0 && (
+            {!jadwalQuery.isLoading && !jadwalQuery.isError && filteredStudentRows.length > 0 && (
               <div className="table-wrapper">
                 <table className="data-table">
                   <thead>
@@ -295,7 +336,7 @@ export function KoasPage() {
                     </tr>
                   </thead>
                   <tbody>
-                    {studentRows.map(([mhsId, s]) => (
+                    {filteredStudentRows.map(([mhsId, s]) => (
                       <tr key={mhsId}>
                         <td style={{ minWidth: '180px' }}>
                           <div className="tabular-nums" style={{ fontWeight: 700 }}>{s.nim}</div>
